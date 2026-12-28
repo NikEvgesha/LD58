@@ -19,7 +19,8 @@ public class CollectableItem : MonoBehaviour
     [SerializeField] private CollectableItemData _data;
     [SerializeField] private InteractionPanel _interactionPanel;
     private Outline _outline;
-    private bool _interactable;
+    public static CollectableItem Focused { get; private set; }
+    public float PickupProgress => _interactionPanel.Progress;
 
     public CollectableItemData Data => _data;
 
@@ -34,22 +35,33 @@ public class CollectableItem : MonoBehaviour
 
     public void OnPlayerViewOn()
     {
-        _interactable = true;
-        SetOutline(_interactable);
-        SetInteractionPanel(_interactable);
+        Focused = this;
+        SetOutline(true);
+        SetInteractionPanel(true);
     }
 
     public void OnPlayerViewOff()
     {
-        _interactable = false;
-        SetOutline(_interactable);
-        SetInteractionPanel(_interactable);
+        if (Focused == this) Focused = null;
+        SetOutline(false);
+        SetInteractionPanel(false);
     }
 
 
     private void SetOutline(bool show)
     {
         _outline.enabled = show;
+    }
+
+    private void OnDisable()
+    {
+        if (Focused == this) OnPlayerViewOff();
+    }
+
+    public void UseHudPrompt()
+    {
+        // Leave the input handler active and preserve the world canvas on touch devices.
+        if (_interactionPanel.TryGetComponent<Canvas>(out var canvas)) canvas.enabled = false;
     }
 
     private void SetInteractionPanel(bool visible)

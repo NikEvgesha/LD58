@@ -57,7 +57,7 @@ public class SoundManager : MonoBehaviour
             _mixer.audioMixer.SetFloat(_soundName, db);
             // ��������� ���������� ���������
             //MasterVolume = _soundVolume;
-            //SaveManager.Instance.SaveSoundVolume(_soundVolume);
+            PlayerPrefs.SetFloat(_soundName, _soundVolume);
             //Debug.Log($"Sound SFX volume set to: {_soundVolume} (db={db})");
         }
     }
@@ -74,7 +74,7 @@ public class SoundManager : MonoBehaviour
             float db = Mathf.Lerp(minVolume, maxVolume, _curve.Evaluate(_musicVolume));
             _mixer.audioMixer.SetFloat(_musicName, db);
             //MasterVolume = _musicVolume;
-            //SaveManager.Instance.SaveMusicVolume(_musicVolume);
+            PlayerPrefs.SetFloat(_musicName, _musicVolume);
             //Debug.Log($"Music volume set to: {_musicVolume} (db={db})");
         }
     }
@@ -103,9 +103,8 @@ public class SoundManager : MonoBehaviour
     private void StartGame()
     {
         // ��������� ����������� ���������
-        //float[] volume = SaveManager.Instance.GetVolume();
-        MusicVolume = 0.5f; //volume[0];
-        SoundVolume = 0.5f; //volume[1];
+        MusicVolume = PlayerPrefs.GetFloat(_musicName, .5f);
+        SoundVolume = PlayerPrefs.GetFloat(_soundName, .5f);
 
         IsReady = true;
         Ready?.Invoke();

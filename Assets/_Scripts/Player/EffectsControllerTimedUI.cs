@@ -58,9 +58,19 @@ public class EffectsControllerTimedUI : MonoBehaviour
 
     void OnDestroy() { if (G.EffectsControllerTimedUI == this) G.EffectsControllerTimedUI = null; }
 
+    public void ResetDamage()
+    {
+        red.current = red.target = frost.current = frost.target = 0;
+        SetAlpha(overlayRed, 0);
+        SetAlpha(overlayFrost, 0);
+        shakeT = 0;
+        if (cameraRoot) cameraRoot.localPosition = basePos;
+    }
+
     void Update()
     {
         float dt = Time.deltaTime;
+        if (dt <= 0) return;
 
         // Плавное движение каналов к target
         dark.Tick(dt); red.Tick(dt); frost.Tick(dt); vign.Tick(dt);

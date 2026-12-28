@@ -44,26 +44,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c64af8c20ad24c74eae9c0cd815edf14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProceduralGeneration
-  _width: 9
-  _height: 9
-  _cellSize: 10
+  _firstFloor: 1
   _seed: 0
-  _locationTiles:
-  - {fileID: 1798351157290020005, guid: e20e0c7ad49c01645b5875e11f4a460f, type: 3}
-  - {fileID: 6286743059136799378, guid: 83dd5b3e4a0192245b2d554ff2dfe43f, type: 3}
-  - {fileID: 6286743059136799378, guid: c3ac349eaf25d08439cdd33908ed8c75, type: 3}
-  - {fileID: 1321779332662357464, guid: 5ba1680c71fe6644fbc3c6fabf7ec3a4, type: 3}
-  - {fileID: 1321779332662357464, guid: ebd57ebd72c60fc4899dee18c3ad1cce, type: 3}
-  - {fileID: 1321779332662357464, guid: 52723da8cb0cd174897d577574d44c84, type: 3}
-  - {fileID: 8782936959165145947, guid: 2f6b3eff60a5630448c215b8b122b4b7, type: 3}
-  - {fileID: 8782936959165145947, guid: 3a18d5db44fbb8945b5839d45ec40c23, type: 3}
-  - {fileID: 8782936959165145947, guid: 0703aec633fa27f459ef0679a5f8c30b, type: 3}
-  - {fileID: 8782936959165145947, guid: 5cb1f2063fa639148a51c55714c22c3b, type: 3}
-  - {fileID: 8782936959165145947, guid: ba1874105ec4ef1469a5ba351d5bc875, type: 3}
-  _startTile: {fileID: 5509196673723226903, guid: 6e56531104091af49a712abe76ea8a22, type: 3}
-  _clearChildrenOnGenerate: 1
-  _generateOnStart: 1
-  _log: 0
-  _allowStartTileInPool: 0
-  _instantiateOverFrames: 0
-  _instantiatesPerFrame: 64
+  _stoneShader: {fileID: 4800000, guid: ffbc6217227d4b599de45beab198c7c9, type: 3}
+  _glowShader: {fileID: 4800000, guid: bbc7417227d4b599de45beab198c7cca, type: 3}
+  _shaftShader: {fileID: 4800000, guid: 417942d6708748468672358c666b9652, type: 3}
+  _chest: {fileID: 1042340107908774337, guid: 3883ef07b74467e44ac0878e1633e768, type: 3}
+  _spikes: {fileID: 6773239301127815455, guid: da51b8fa5b2a06a4ba50d18f31288312, type: 3}
+  _guardians:
+  - {fileID: 4562502777218961768, guid: a53b40c5f7bc7bd4caee73e34402b22d, type: 3}
+  - {fileID: 7719309966354203634, guid: f5400bdb0ffb6bb4e886af3a3f6ea987, type: 3}
+  - {fileID: 7854756058905596566, guid: 8958edfc3ad943d4ba4e08218a73b12f, type: 3}
+  - {fileID: 3997261831653921473, guid: e3e126dac0caae543b196b248f18f3fe, type: 3}
+  _treasures:
+  - {fileID: 8742654550875602966, guid: 981ec905bda25814fb63d4bf3b30e9bd, type: 3}
+  - {fileID: 8742654550875602966, guid: f9a606aa4654bf44a99f72999561b89d, type: 3}
+  - {fileID: 8742654550875602966, guid: 2becaaa18a2a6944b8a270207069e936, type: 3}
+  - {fileID: 8742654550875602966, guid: 94c5ff43b84ff174e9b2e5f4ef68ca6f, type: 3}
+  - {fileID: 5665406200783947804, guid: bccfae936b55a70459fdb285f0652d1d, type: 3}
+  - {fileID: 5665406200783947804, guid: abaa5a2490c6c2740ad9859b699e64b6, type: 3}
+  - {fileID: 5665406200783947804, guid: bb7a65bc95e8f3e49969e81b03846ea5, type: 3}
+  - {fileID: 5665406200783947804, guid: 543b7ed13f7dda7448aabc9b586d7901, type: 3}
+  - {fileID: 5665406200783947804, guid: 91f97545234737a45a166e9b6b39ca50, type: 3}
+  - {fileID: 5665406200783947804, guid: a6b1bf87e7ad4b142a376c6c5cdf3911, type: 3}
+  - {fileID: 5697079886390565768, guid: b719926fc224238419fe3cd2c48e0b34, type: 3}
+  - {fileID: 5697079886390565768, guid: 2b698988ecf763647acbdaff4eade529, type: 3}
+  - {fileID: 5697079886390565768, guid: 8760b6f79a65cb645acee699ecab5bc7, type: 3}
+  - {fileID: 5697079886390565768, guid: 48ca321d779789f4680cdb0efb860985, type: 3}
+  - {fileID: 5665406200783947804, guid: d3a1fbebec45df54888221739bf63110, type: 3}
+  - {fileID: 5665406200783947804, guid: f5e38096f266aec4d9d9da5f20d6c273, type: 3}
+  - {fileID: 5665406200783947804, guid: d6e100e8d05b49d449782c88d252367c, type: 3}
+  - {fileID: 5665406200783947804, guid: 1a31ce89aebb2264fbc41bf50c412dee, type: 3}

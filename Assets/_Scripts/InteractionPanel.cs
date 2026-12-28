@@ -3,7 +3,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerUpHandler
@@ -17,9 +16,9 @@ public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerU
     [SerializeField] public UnityEvent InteractionComplete;
 
     private float _progress;
+    public float Progress => _progress;
     private bool _interactionInProgress;
     private bool _interactionHold;
-    private PlayerInput _playerInput;
 
     private void OnDisable()
     {
@@ -30,6 +29,7 @@ public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerU
 
     public void OnPointerDown(PointerEventData eventData)
     {
+        if (!G.CanPlay) return;
         _interactionHold = true;
         StartInteraction();
     }
@@ -42,8 +42,7 @@ public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerU
 
     protected override void PausableUpdate()
     {
-        //_interactionHold = G.Input.InteractionHold;
-        if (_interactionInProgress) return;
+        if (!G.CanPlay) return;
 
         if (G.Input.Interaction.triggered)
         {
@@ -53,6 +52,7 @@ public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerU
 
     private void StartInteraction()
     {
+        if (_interactionInProgress) return;
         _interactionInProgress = true;
         _progress = 0;
         StartCoroutine(InteractionProcess());
@@ -60,14 +60,14 @@ public class InteractionPanel : ManagedBehaviour, IPointerDownHandler, IPointerU
 
     private IEnumerator InteractionProcess()
     {
-        while (G.Input.Interaction.IsPressed() && _progress < 1f)
+        while (G.CanPlay && (_interactionHold || G.Input.Interaction.IsPressed()) && _progress < 1f)
         {
             _progress += Time.deltaTime * _speed;
             _fillImg.fillAmount = _progress;
             yield return null;
         }
 
-        if (_progress >= 1f)
+        if (G.CanPlay && _progress >= 1f)
         {
             InteractionComplete.Invoke();
         }

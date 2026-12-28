@@ -49,6 +49,7 @@ public class EnemyAuraTrap : DungeonTrap
     private bool _armed;
     private Coroutine _tickLoop;
     private bool _isGatcha;
+    private bool _watching;
 
     private void Reset()
     {
@@ -71,6 +72,7 @@ public class EnemyAuraTrap : DungeonTrap
 
     public override void Activate()
     {
+        if (_isGatcha) return;
         _armed = true;
         // держим радиус в коллайдере синхронным с полем
         if (_trigger) _trigger.radius = _radius;
@@ -120,7 +122,8 @@ public class EnemyAuraTrap : DungeonTrap
     }
     public void _Watching()
     {
-        if (_isGatcha) return;
+        if (_isGatcha || _watching || !G.CanPlay) return;
+        _watching = true;
         G.PlayerStatManager.AddMultipliFear();
         if (G.Inventory.Consumables[_cons] > 0)
         {
@@ -129,25 +132,38 @@ public class EnemyAuraTrap : DungeonTrap
     }
     public void _DontWatching()
     {
-        if (_isGatcha) return;
-        G.PlayerStatManager.RemoveMultipliFear();
-        _interactionPanel.gameObject.SetActive(false);
+        if (!_watching) return;
+        _watching = false;
+        if (G.PlayerStatManager) G.PlayerStatManager.RemoveMultipliFear();
+        if (_interactionPanel) _interactionPanel.gameObject.SetActive(false);
     }
+    private void OnDisable()
+    {
+        _DontWatching();
+        _victims.Clear();
+    }
+
     private bool IsTarget(Collider col)
     {
         return ((_targetLayers.value & (1 << col.gameObject.layer)) != 0);
     }
     public void _Gatcha()
     {
-        if (!G.Inventory.RemoveConsumable(_cons)) return;
-        _interactionPanel.gameObject.SetActive(false);
-        G.PlayerStatManager.RemoveMultipliFear();
+        if (_isGatcha || !G.CanPlay || !G.Inventory.RemoveConsumable(_cons)) return;
         _isGatcha = true;
+        _DontWatching();
+        _armed = false;
+        _victims.Clear();
+        if (_tickLoop != null) StopCoroutine(_tickLoop);
+        foreach (var hitbox in GetComponentsInChildren<Collider>()) hitbox.enabled = false;
 
-        GameObject itemTrap = Instantiate(_itemTrap);
-        CollectableItem item = Instantiate(_item);
-        itemTrap.transform.position = transform.position;
-        item.transform.position = transform.position;
+        // The drop outlives the capture animation but belongs to this floor.
+        var itemTrap = Instantiate(_itemTrap, transform.position, _itemTrap.transform.rotation, transform.parent);
+        var item = Instantiate(_item, transform.position, _item.transform.rotation, transform.parent);
+        // The captured spirit faces its collector, like the carved faces on the shelves.
+        Vector3 away = transform.position - G.PlayerStatManager.transform.position;
+        away.y = 0;
+        if (away.sqrMagnitude > .0001f) item.transform.rotation = Quaternion.LookRotation(away);
 
         StartCoroutine(TickGatcha(itemTrap));
     }
@@ -175,7 +191,12 @@ public class EnemyAuraTrap : DungeonTrap
 
                 foreach (var psm in snapshot)
                 {
-                    if (psm == null) { _victims.Remove(psm); continue; }
+                    if (!psm || (psm.TryGetComponent<CharacterController>(out var body) &&
+                        !_trigger.bounds.Intersects(body.bounds)))
+                    {
+                        _victims.Remove(psm);
+                        continue;
+                    }
 
                     // проверка видимости по желанию
                     if (_requireLineOfSight && !HasLineOfSight(psm))

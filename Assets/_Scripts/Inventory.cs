@@ -63,19 +63,9 @@ public class Inventory : MonoBehaviour
         G.Game.GameStart.AddListener(ResetInventory);
         foreach (MarketItemData item in _marketItems.Values)
         {
-            int amount = G.SaveManager.LoadItem(item);
-            _consumables.Add(item, 0);
-            for (int i = 0; i < amount; i++)
-            {
-                AddConsumable(item);
-            }
+            _consumables.Add(item, Mathf.Max(0, G.SaveManager.LoadItem(item)));
         }
         IsReady = true;
-    }
-
-    private void Start()
-    {
-        
     }
 
     private void ResetInventory()
@@ -90,8 +80,9 @@ public class Inventory : MonoBehaviour
 
     public void Add(CollectableItem item, bool tryAddSafe=true)
     {
+        if (!G.CanPlay || !item || _items.Contains(item) || _safeItems.Contains(item)) return;
         _audioSource?.Play();
-        if (_safeItems.Count < _safeBagCapacity)
+        if (tryAddSafe && _safeItems.Count < _safeBagCapacity)
         {
             _safeItems.Add(item);
             SafeItemsUpdated?.Invoke(_safeItems.AsReadOnly());
@@ -173,7 +164,7 @@ public class Inventory : MonoBehaviour
             return;
         }
 
-        _items.Remove(item);
+        if (!_items.Remove(item)) return;
         _safeItems.Add(item);
         SafeItemsUpdated?.Invoke(_safeItems.AsReadOnly());
         ItemsUpdated?.Invoke(_items.AsReadOnly());
@@ -182,7 +173,7 @@ public class Inventory : MonoBehaviour
 
     public void MoveToMain(CollectableItem item)
     {
-        _safeItems.Remove(item);
+        if (!_safeItems.Remove(item)) return;
         _items.Add(item);
         SafeItemsUpdated?.Invoke(_safeItems.AsReadOnly());
         ItemsUpdated?.Invoke(_items.AsReadOnly());
@@ -214,7 +205,7 @@ public class Inventory : MonoBehaviour
 
     public void TryUse(MarketItemData item)
     {
-        if (RemoveConsumable(item))
+        if (G.CanPlay && RemoveConsumable(item))
         {
             ItemUsed?.Invoke(item);
         }

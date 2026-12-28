@@ -80,7 +80,7 @@ MonoBehaviour:
     weight: 10
   - item: {fileID: 2526168816406932326, guid: a6b1bf87e7ad4b142a376c6c5cdf3911, type: 3}
     weight: 10
-  - item: {fileID: 2526168816406932326, guid: d3a1fbebec45df54888221739bf63110, type: 3}
+  - item: {fileID: 2526168816406932326, guid: d6e100e8d05b49d449782c88d252367c, type: 3}
     weight: 10
   _itemPoint: {fileID: 4361739000648120488}
   _cons: {fileID: 11400000, guid: b3ce4b731e9f64742865068c4360daa0, type: 2}
@@ -588,13 +588,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6675203689975197937}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: 0, y: 0.56, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3705205979778067241}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1001 &8826811555011763986
 PrefabInstance:
   m_ObjectHideFlags: 0

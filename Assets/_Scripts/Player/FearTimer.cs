@@ -1,36 +1,31 @@
-using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class FearTimer : ManagedBehaviour
 {
     [SerializeField] private int _damage;
-    void Start()
+    private ProceduralGeneration _dungeon;
+    private double _ticks;
+
+    public void Init(ProceduralGeneration dungeon) => _dungeon = dungeon;
+
+    protected override void PausableUpdate()
     {
-        StartTimer();
-    }
-    public void StartTimer()
-    {
-        StartCoroutine(StartTimerCoroutine());
-    }
-    private IEnumerator StartTimerCoroutine()
-    {
-        while (true)
+        if (!G.CanPlay || !_dungeon) return;
+        var stats = G.PlayerStatManager;
+        if (stats.Refuge)
         {
-            if (!G.IsPaused)
-            {
-                G.PlayerStatManager.Damage(_damage, PlayerStats.Fear);
-                yield return new WaitForSeconds(0.1f);
-            }
-            else
-            {
-                yield return null;
-            }
+            _ticks = 0;
+            stats.Fear = 0;
+            return;
         }
 
-    }
-    void OnDestroy()
-    {
-        StopAllCoroutines();
+        // Accumulate scaled game time so a tick never costs an extra render frame.
+        int secondsToLimit = _dungeon.Plan.Floor switch { 1 => 30, 2 => 26, _ => 23 };
+        _ticks += (double)Time.deltaTime * stats.FearLimit / secondsToLimit;
+        while (_ticks >= 1 && G.CanPlay)
+        {
+            _ticks -= 1;
+            stats.Damage(_damage, PlayerStats.Fear);
+        }
     }
 }

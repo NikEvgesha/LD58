@@ -37,6 +37,22 @@ public class ValueBar : ManagedBehaviour
     private RectTransform rt;
     private Vector2 baseAnchoredPos;
     private Vector3 baseScale;
+    private Text readout;
+    private int shown = -1;
+    public bool HighIsDanger => dangerEnd == DangerEnd.HighIsDanger;
+
+    // Keep the stat event bindings, interpolation and danger animation on the player.
+    public void Bind(RectTransform holder, Image fill, Text counter)
+    {
+        foreach (Transform child in transform) child.gameObject.SetActive(false);
+        rt = holder;
+        baseAnchoredPos = rt.anchoredPosition;
+        baseScale = rt.localScale;
+        fillImage = fill;
+        readout = counter;
+        shown = -1;
+        RefreshAllImmediate();
+    }
 
     public float Min
     {
@@ -139,6 +155,13 @@ public class ValueBar : ManagedBehaviour
         targetValue = Mathf.Clamp(targetValue, min, max);
     }
 
+    public void SnapToTarget()
+    {
+        value = targetValue;
+        RefreshAllImmediate();
+        UpdateShake();
+    }
+
     private void RefreshAllImmediate()
     {
         RefreshTexts();
@@ -155,6 +178,12 @@ public class ValueBar : ManagedBehaviour
     private void RefreshValueText()
     {
         if (valueText) valueText.text = value.ToString(numberFormat);
+        int count = Mathf.RoundToInt(value);
+        if (readout && count != shown)
+        {
+            shown = count;
+            readout.text = count + " / " + Mathf.RoundToInt(max);
+        }
     }
 
     private void RefreshFillImmediate()
@@ -174,7 +203,7 @@ public class ValueBar : ManagedBehaviour
         {
             case DangerEnd.LowIsDanger: return 1f - t;                   // ближе к 0 — опаснее
             case DangerEnd.HighIsDanger: return t;                         // ближе к 1 — опаснее
-            case DangerEnd.BothEnds: return 1f - Mathf.Abs(2f * t - 1f); // края опасны, середина безопасна
+            case DangerEnd.BothEnds: return Mathf.Abs(2f * t - 1f); // края опасны, середина безопасна
             default: return 0f;
         }
     }

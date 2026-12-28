@@ -14,7 +14,7 @@ public class InteractionRaycastSource : MonoBehaviour
 
     private void FixedUpdate()
     {
-        TryHit();
+        if (G.CanPlay) TryHit();
     }
 
     private bool TryHit()
@@ -43,7 +43,7 @@ public class InteractionRaycastSource : MonoBehaviour
             //Debug.Log(intHit.transform.gameObject.name+": " + intHit.distance);
             if (_lastHit != listener)
             {
-                _lastHit?.onRaycastFail();
+                if (_lastHit) _lastHit.onRaycastFail();
                 _lastHit = listener;
                 _lastHit.onRaycastHit();
             }

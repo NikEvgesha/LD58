@@ -16,6 +16,234 @@ MonoBehaviour:
   - Ru
   - En
   entries:
+  - Key: Crypt/Take
+    Translations:
+    - "Удерживайте, чтобы забрать"
+    - "Hold to collect"
+  - Key: Crypt/Result
+    Translations:
+    - "Итоги спуска"
+    - "Run summary"
+  - Key: Crypt/Shop
+    Translations:
+    - "Лавка"
+    - "Shop"
+  - Key: Crypt/Collection
+    Translations:
+    - "Коллекция"
+    - "Collection"
+  - Key: Crypt/Win
+    Translations:
+    - "Добыча за спуск"
+    - "Loot recovered"
+  - Key: Crypt/Loss
+    Translations:
+    - "Спасено в сумке"
+    - "Secured in your bag"
+  - Key: Crypt/Empty
+    Translations:
+    - "В этот раз добычи нет"
+    - "No loot recovered"
+  - Key: Crypt/Folios
+    Translations:
+    - "Фолианты"
+    - "Books"
+  - Key: Crypt/Ghosts
+    Translations:
+    - "Призраки"
+    - "Ghosts"
+  - Key: Crypt/Goblets
+    Translations:
+    - "Кубки"
+    - "Goblets"
+  - Key: Crypt/Other
+    Translations:
+    - "Редкости"
+    - "Curios"
+  - Key: Crypt/Totems
+    Translations:
+    - "Тотемы"
+    - "Totems"
+  - Key: Crypt/Vases
+    Translations:
+    - "Вазы"
+    - "Vases"
+  - Key: Crypt/Picklock
+    Translations:
+    - "Отмычка"
+    - "Lockpick"
+  - Key: Crypt/Picklock/Use
+    Translations:
+    - "Открывает сундук"
+    - "Opens a chest"
+  - Key: Crypt/GhostTrap
+    Translations:
+    - "Ловушка для духов"
+    - "Ghost trap"
+  - Key: Crypt/GhostTrap/Use
+    Translations:
+    - "Позволяет поймать призрака"
+    - "Captures a ghost"
+  - Key: Crypt/HealPotion
+    Translations:
+    - "Зелье здоровья"
+    - "Healing potion"
+  - Key: Crypt/HealPotion/Use
+    Translations:
+    - "Восполняет всё здоровье"
+    - "Restores all health"
+  - Key: Crypt/FearPotion
+    Translations:
+    - "Зелье храбрости"
+    - "Courage potion"
+  - Key: Crypt/FearPotion/Use
+    Translations:
+    - "Полностью снимает страх"
+    - "Removes all fear"
+  - Key: Crypt/Teleport
+    Translations:
+    - "Камень портала"
+    - "Portal stone"
+  - Key: Crypt/Teleport/Use
+    Translations:
+    - "Завершает спуск с добычей"
+    - "Ends the run and keeps all loot"
+  - Key: Crypt/Buy
+    Translations:
+    - "Нажмите на товар, чтобы купить его."
+    - "Click an item to buy it."
+  - Key: Crypt/Enter
+    Translations:
+    - "Войти в склеп"
+    - "Enter the crypt"
+  - Key: Dread
+    Translations:
+    - "Страх"
+    - "Fear"
+  - Key: Health
+    Translations:
+    - "Здоровье"
+    - "Health"
+  - Key: Pack
+    Translations:
+    - "Рюкзак"
+    - "Backpack"
+  - Key: SecureBag
+    Translations:
+    - "Сумка"
+    - "Secure bag"
+  - Key: MoveRelic
+    Translations:
+    - "Нажмите на предмет, чтобы переложить его."
+    - "Click an item to transfer it."
+  - Key: KeepRelic
+    Translations:
+    - "Даже при поражении вы получите золото за эти вещи."
+    - "You earn gold for these items even if you die."
+  - Key: ScrollRelics
+    Translations:
+    - "Колесо мыши — прокрутка     •     Щелчок — переложить"
+    - "Scroll to browse     •     Click an item to transfer it"
+  - Key: FullBag
+    Translations:
+    - "Сумка полна. Сначала переложите вещь в рюкзак."
+    - "Bag full. Move an item to your backpack first."
+  - Key: Resume
+    Translations:
+    - "Продолжить"
+    - "Resume"
+  - Key: Relic/Adventures for dummies
+    Translations:
+    - "Азбука приключений"
+    - "Adventures for dummies"
+  - Key: Relic/Dungeon Tales
+    Translations:
+    - "Сказания склепа"
+    - "Dungeon Tales"
+  - Key: Relic/The grimoire
+    Translations:
+    - "Гримуар"
+    - "The grimoire"
+  - Key: Relic/Necronomicon
+    Translations:
+    - "Некрономикон"
+    - "Necronomicon"
+  - Key: Relic/Boo
+    Translations:
+    - "Бу"
+    - "Boo"
+  - Key: Relic/Swamp light
+    Translations:
+    - "Болотный огонёк"
+    - "Swamp light"
+  - Key: Relic/Death
+    Translations:
+    - "Смерть"
+    - "Death"
+  - Key: Relic/Dead knight
+    Translations:
+    - "Мёртвый рыцарь"
+    - "Dead knight"
+  - Key: Relic/Bronze goblet
+    Translations:
+    - "Бронзовый кубок"
+    - "Bronze goblet"
+  - Key: Relic/Silver Goblet
+    Translations:
+    - "Серебряный кубок"
+    - "Silver Goblet"
+  - Key: Relic/Gold Goblet
+    Translations:
+    - "Золотой кубок"
+    - "Gold Goblet"
+  - Key: Relic/Marble goblet
+    Translations:
+    - "Мраморный кубок"
+    - "Marble goblet"
+  - Key: Relic/Pickaxe
+    Translations:
+    - "Кирка"
+    - "Pickaxe"
+  - Key: Relic/Jack-o'-lantern
+    Translations:
+    - "Фонарь Джека"
+    - "Jack-o'-lantern"
+  - Key: Relic/Bear Totem
+    Translations:
+    - "Тотем медведя"
+    - "Bear Totem"
+  - Key: Relic/Boar Totem
+    Translations:
+    - "Тотем кабана"
+    - "Boar Totem"
+  - Key: Relic/Rabbit Totem
+    Translations:
+    - "Тотем кролика"
+    - "Rabbit Totem"
+  - Key: Relic/Owl Totem
+    Translations:
+    - "Тотем совы"
+    - "Owl Totem"
+  - Key: Relic/Vase1
+    Translations:
+    - "Изумрудная ваза"
+    - "Emerald vase"
+  - Key: Relic/Azure amphora
+    Translations:
+    - "Лазурная амфора"
+    - "Azure amphora"
+  - Key: Relic/Moon vase
+    Translations:
+    - "Лунная ваза"
+    - "Moon vase"
+  - Key: Relic/Ruby urn
+    Translations:
+    - "Рубиновая урна"
+    - "Ruby urn"
+  - Key: Relic/Vase2
+    Translations:
+    - "Ваза II"
+    - "Vase2"
   - Key: Settings
     Translations:
     - Settings/
@@ -64,6 +292,10 @@ MonoBehaviour:
     Translations:
     - "\u0412\u044B\u0439\u0442\u0438"
     - Exit
+  - Key: QuitGame
+    Translations:
+    - Выйти из игры
+    - Quit Game
   - Key: ExitLevel
     Translations:
     - "\u0423\u0432\u0435\u0440\u0435\u043D\u044B?\n\u0422\u0435\u043A\u0443\u0449\u0438\u0439

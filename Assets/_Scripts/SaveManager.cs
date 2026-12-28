@@ -41,7 +41,11 @@ public class SaveManager : MonoBehaviour
 
     public List<string> LoadCollection()
     {
-        return PlayerPrefs.GetString("Collection", "").Split('\n').ToList();
+        var names = PlayerPrefs.GetString("Collection", "").Split('\n').ToList();
+        // Older saves shared one key for these three unlocked collection entries.
+        if (names.RemoveAll(name => name == "Vase2") > 0)
+            names.AddRange(new[] { "Azure amphora", "Moon vase", "Ruby urn" });
+        return names;
     }
 
     public void SaveItem(MarketItemData item, int amount)
@@ -52,11 +56,6 @@ public class SaveManager : MonoBehaviour
     public int LoadItem(MarketItemData item)
     {
         return PlayerPrefs.GetInt(item.Name, 0);
-    }
-
-    public void Reset()
-    {
-        PlayerPrefs.DeleteAll();
     }
 
 }

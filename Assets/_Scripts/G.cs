@@ -16,6 +16,9 @@ public static class G
 
     public static bool IsPaused;
 
+    // End-of-run screens and in-game overlays both own player input.
+    public static bool CanPlay => !IsPaused && Control && !Control.CursorActive;
+
     public static EffectsControllerTimedUI EffectsControllerTimedUI;
 
 }

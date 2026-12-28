@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 [Serializable]
@@ -21,7 +20,10 @@ public class Chest : DungeonTreasures
     private AudioSource _audioSource;
 
     private bool _opened;
-    private float _totalWeight;
+
+    // Shared by the chests in this expedition, including the next floor.
+    internal sealed class RewardHistory { public CollectableItem Previous; }
+    internal RewardHistory History { get; set; }
 
     private void Awake()
     {
@@ -30,7 +32,6 @@ public class Chest : DungeonTreasures
         _audioSource = GetComponent<AudioSource>();
         _animator = GetComponent<Animator>();
         _interactionPanel.gameObject.SetActive(false);
-        _totalWeight = _rewards.Sum(x => x.weight);
     }
 
     public void _OnRaycastHit()
@@ -61,7 +62,7 @@ public class Chest : DungeonTreasures
 
     public void Open()
     {
-        if (!G.Inventory.RemoveConsumable(_cons)) return;
+        if (_opened || !G.CanPlay || !G.Inventory.RemoveConsumable(_cons)) return;
         _audioSource.Play();
         _opened = true;
         _animator.SetTrigger("Open");
@@ -73,20 +74,28 @@ public class Chest : DungeonTreasures
 
     private void SpawnReward()
     {
-        float rand = UnityEngine.Random.Range(0, _totalWeight);
-        Debug.Log("rand: " + rand);
-        Debug.Log("total weight: " + _totalWeight);
-        float current = 0;
-        foreach (Reward reward in _rewards)
-        {
-            if (current + reward.weight > rand)
-            {
-                Debug.Log("item: " + reward.item.Data.Name);
-                Instantiate(reward.item.gameObject, _itemPoint);
-                break;
-            }
+        var skip = History?.Previous;
+        float total = 0;
+        foreach (var reward in _rewards)
+            if (reward.item && reward.item != skip && reward.weight > 0)
+                total += reward.weight;
 
-            current += reward.weight;
+        // A single-item chest can still pay out on consecutive openings.
+        var selected = skip;
+        if (total > 0)
+        {
+            float roll = UnityEngine.Random.Range(0f, total);
+            foreach (var reward in _rewards)
+            {
+                if (!reward.item || reward.item == skip || reward.weight <= 0) continue;
+                selected = reward.item;
+                roll -= reward.weight;
+                if (roll <= 0) break;
+            }
         }
+
+        if (!selected) return;
+        if (History != null) History.Previous = selected;
+        Instantiate(selected.gameObject, _itemPoint);
     }
 }

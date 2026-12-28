@@ -389,7 +389,7 @@ MonoBehaviour:
   _breathingClip: {fileID: 8300000, guid: b108c418230ade94086159c241db3168, type: 3}
   _freezeClip: {fileID: 8300000, guid: 4ac3429713d634f4ea5f8e06fd8cd735, type: 3}
   _hpMaxRef: 100
-  _fearLimitRef: 100
+  _fearLimitRef: 200
   _heartRateByHp:
     serializedVersion: 2
     m_Curve:
@@ -963,6 +963,7 @@ GameObject:
   - component: {fileID: 6696726388825890265}
   - component: {fileID: 4461368372320267085}
   - component: {fileID: 8516643211597435705}
+  - component: {fileID: 6053081900435517236}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1039,6 +1040,20 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &6053081900435517236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 865790051601225336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3497e4735ed1496d9401d8d55bece6ca, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CryptLantern
+  wick: {fileID: 5470176997872661927}
+  atmosphere: {fileID: 4800000, guid: 649edc7e14a043acbb2d7ad7e7890237, type: 3}
 --- !u!81 &6696726388825890265
 AudioListener:
   m_ObjectHideFlags: 0

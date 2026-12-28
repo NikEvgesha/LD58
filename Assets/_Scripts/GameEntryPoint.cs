@@ -14,12 +14,15 @@ public class GameEntryPoint : MonoBehaviour
     private void Start()
     {
         Instantiate(_inventory).Init();
-        Instantiate(_proceduralGeneration).Init();
+        var dungeon = Instantiate(_proceduralGeneration);
+        dungeon.Init();
 
-        Instantiate(_lobbyUI);
-        Instantiate(_player);
+        var lobby = Instantiate(_lobbyUI).GetComponent<ResultUI>();
+        Transform spawn = GameObject.FindWithTag("SpawnPoint").transform;
+        var player = Instantiate(_player, spawn.position, spawn.rotation);
+        player.GetComponent<FearTimer>().Init(dungeon);
         
-        Instantiate(_gameUI);
+        Instantiate(_gameUI).GetComponent<CryptUI>().Build(lobby);
 
         G.GameLoader.ShowLoadingImage(false);
         G.Game.OnGameStart();

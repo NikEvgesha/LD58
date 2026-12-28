@@ -35,6 +35,16 @@ public class PlayerController : ManagedBehaviour
         EnsureDefaultBindingsIfEmpty();
     }
 
+    public void Respawn(Transform spawn)
+    {
+        _characterController.enabled = false;
+        transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+        _velocity = Vector3.zero;
+        _xRotation = 0;
+        _cam.localRotation = Quaternion.identity;
+        _characterController.enabled = true;
+    }
+
     void OnEnable()
     {
         G.Settings.ChangeMouseSensitivity.AddListener(ChangeSensivity);
@@ -46,6 +56,7 @@ public class PlayerController : ManagedBehaviour
 
     void OnDisable()
     {
+        if (G.Settings) G.Settings.ChangeMouseSensitivity.RemoveListener(ChangeSensivity);
         if (_moveAction != null) _moveAction.Disable();
         if (_lookAction != null) _lookAction.Disable();
         if (_jumpAction != null) _jumpAction.Disable();
@@ -53,6 +64,7 @@ public class PlayerController : ManagedBehaviour
     }
     protected override void PausableUpdate()
     {
+        if (!G.CanPlay) return;
         // Проверка касания земли
         CheckGround();
         // Движение
@@ -96,6 +108,7 @@ public class PlayerController : ManagedBehaviour
     }
     private void CameraControll()
     {
+        if (!G.CanPlay) return;
 
         Vector2 lookInput = _lookAction.ReadValue<Vector2>();
         float mouseX = lookInput.x * _mouseSensitivity * _cameraDeltaTime; // * Time.deltaTime;

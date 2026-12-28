@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.SceneManagement;
 public enum PlayerStats
 {
     HP,
@@ -23,6 +22,13 @@ public class PlayerStatManager : MonoBehaviour
     [SerializeField] private float _damageFreezeTime = 0.8f;
 
 
+    private Fire _refuge;
+    public Fire Refuge
+    {
+        get => _refuge && _refuge.Contains(transform.position) ? _refuge : null;
+        set => _refuge = value;
+    }
+    public float FearLimit => _fearLimit;
     private float _fearAdd = 0;
     private float _fear = -1;
     public float Fear
@@ -30,11 +36,8 @@ public class PlayerStatManager : MonoBehaviour
         get { return _fear; }
         set
         {
-            value = value + _fearAdd;
+            value = Refuge ? 0 : Mathf.Max(0, value);
             if (_fear == value) return;
-            if (_fear + 5 < value)
-            {
-            }
             if (value >= _fearLimit)
             {
                 _fear = _fearLimit;
@@ -42,7 +45,7 @@ public class PlayerStatManager : MonoBehaviour
             }
             else
             {
-                _fear = value ;
+                _fear = value;
             }
             ChangeFear?.Invoke(_fear);
         }
@@ -88,7 +91,10 @@ public class PlayerStatManager : MonoBehaviour
         if (G.PlayerStatManager == null)
             G.PlayerStatManager = this;
         else
+        {
             Destroy(gameObject);
+            return;
+        }
 
         HP = _hpMax;
         Fear = 0;
@@ -97,11 +103,15 @@ public class PlayerStatManager : MonoBehaviour
     }
     private void StartNew()
     {
+        _fearAdd = 0;
+        if (G.EffectsControllerTimedUI) G.EffectsControllerTimedUI.ResetDamage();
         HP = _hpMax;
         Fear = 0;
     }
     private void OnDestroy()
     {
+        if (G.Game) G.Game.GameStart.RemoveListener(StartNew);
+        if (G.Inventory) G.Inventory.ItemUsed.RemoveListener(UseItem);
         if (G.PlayerStatManager == this)
             G.PlayerStatManager = null;
     }
@@ -128,13 +138,14 @@ public class PlayerStatManager : MonoBehaviour
     }
     public void Damage(int damage,PlayerStats stat = PlayerStats.HP)
     {
+        if (!G.CanPlay || damage <= 0) return;
         switch (stat)
         {
             case PlayerStats.HP:
                 HP -= damage;
                 break;
             case PlayerStats.Fear:
-                Fear += damage;
+                Fear += damage + _fearAdd;
                 break;
         }
     }
@@ -144,14 +155,11 @@ public class PlayerStatManager : MonoBehaviour
     }
     private void Dead()
     {
-        //var current = SceneManager.GetActiveScene();
-        //SceneManager.LoadScene(current.buildIndex);
         G.Game.OnGameEnd();
     }
     private void DeadFear()
     {
         Damage(1);
-        //Dead();
     }
     public void AddMultipliFear()
     {
@@ -161,8 +169,9 @@ public class PlayerStatManager : MonoBehaviour
     }
     public void RemoveMultipliFear()
     {
-        G.EffectsControllerTimedUI.SetFreezeTarget(0);
-        _fearAdd--;
+        _fearAdd = Mathf.Max(0, _fearAdd - 1);
+        if (_fearAdd == 0 && G.EffectsControllerTimedUI)
+            G.EffectsControllerTimedUI.SetFreezeTarget(0);
     }
 }
 

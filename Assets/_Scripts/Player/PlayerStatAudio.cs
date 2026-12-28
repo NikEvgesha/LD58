@@ -70,8 +70,6 @@ public class PlayerStatAudio : ManagedBehaviour
     [SerializeField] private float _maxDistance = 15f;
 
     // --- внутреннее состояние ---
-    private float _lastHp;
-    private float _lastFear;
 
     private float _heartTimer;
     private float _breathTimer;
@@ -107,8 +105,6 @@ public class PlayerStatAudio : ManagedBehaviour
     {
         if (_stats == null) return;
 
-        _lastHp = _stats.HP;
-        _lastFear = _stats.Fear;
 
         _stats.ChangeHPOne.AddListener(OnHpChanged);
         _stats.ChangeFearOne.AddListener(OnFearChanged);
@@ -122,9 +118,9 @@ public class PlayerStatAudio : ManagedBehaviour
         _stats.ChangeFearOne.RemoveListener(OnFearChanged);
     }
 
-    protected void PausedUpdate()
+    protected override void PausableUpdate()
     {
-        if (_stats == null) return;
+        if (!_stats || !_heartbeatSource || !_breathingSource || !G.CanPlay) return;
 
         // --- Сердцебиение (HP) ---
         float hpRatio = Mathf.InverseLerp(0f, Mathf.Max(1f, _hpMaxRef), Mathf.Clamp(_stats.HP, 0f, _hpMaxRef));
@@ -170,7 +166,8 @@ public class PlayerStatAudio : ManagedBehaviour
     // --- события от PlayerStatManager ---
     private void OnHpChanged()
     {
-        if (Time.time - _lastDamageReactTime >= _damageReactionCooldown)
+        if (_sfxSource && _damageReactionClips != null && _damageReactionClips.Length > 0 &&
+            Time.time - _lastDamageReactTime >= _damageReactionCooldown)
         {
             int idx = Random.Range(0, _damageReactionClips.Length);
             AudioClip clip = _damageReactionClips[idx];
@@ -182,10 +179,7 @@ public class PlayerStatAudio : ManagedBehaviour
 
     private void OnFearChanged()
     {
-        if (_sfxSource.clip != _freezeClip)
-            _sfxSource.clip = _freezeClip;
-
-            _sfxSource.Play();
+        if (_sfxSource && _freezeClip) _sfxSource.PlayOneShot(_freezeClip);
     }
 
     // --- вспомогательные ---

@@ -39,7 +39,6 @@ public class SpikesTrap : DungeonTrap
     private bool _armed = false;
     private bool _busy = false;
     private float _lastFireTime = -999f;
-    private bool _hasDamage;
 
     // кто сейчас стоит на триггере
     private readonly HashSet<Collider> _inside = new HashSet<Collider>();
@@ -76,7 +75,7 @@ public class SpikesTrap : DungeonTrap
 
     private void OnTriggerEnter(Collider other)
     {
-        if (((1 << other.gameObject.layer) & _activatorLayers) == 0) return;
+        if (!other.CompareTag("Player") || ((1 << other.gameObject.layer) & _activatorLayers) == 0) return;
         _inside.Add(other);
 
         if (!_armed || _busy || _activationTrigger == null) return;
@@ -112,7 +111,9 @@ public class SpikesTrap : DungeonTrap
         {
             // если конкретный активатор ещё внутри — бьём его;
             // иначе — не бьём никого
-            shouldHit = activator != null && _inside.Contains(activator);
+            // Disabling a CharacterController during repositioning can skip OnTriggerExit.
+            shouldHit = activator && _inside.Contains(activator) && _activationTrigger &&
+                _activationTrigger.bounds.Intersects(activator.bounds);
         }
 
         if (shouldHit)
@@ -159,8 +160,7 @@ public class SpikesTrap : DungeonTrap
         // Пытаемся найти получателя урона на активаторе или его родителях
         var dmg = activator.GetComponentInParent<PlayerStatManager>();
 
-        Vector3 hitPoint = _spikesRoot ? _spikesRoot.position : transform.position;
-        dmg.Damage(_damage);
+        if (dmg) dmg.Damage(_damage);
     }
 
 #if UNITY_EDITOR

@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 940" width="1500" height="940" lang="ru">
+<title>LD58 · Готический склеп</title>
+<desc>Схемы трёх проверенных этажей. Золотой пунктир отмечает путь по коридорам до зелёного портала. Костры обнуляют страх.</desc>
+<defs>
+<g id="gate"><path fill="#09372f" stroke="#6bffd3" stroke-width="3" d="M-13 14V-4L0-17 13-4V14Z"/><path fill="#85ffde" d="M0-9 6 1 0 9-6 1Z"/></g>
+<g id="fire"><path fill="#ff893a" stroke="#191626" stroke-width="2" d="M-3-17 5-9V-5L9-8 12 3 7 11 0 14-8 11-12 5-9-6-6-2Z"/><path fill="#ffe296" d="M0-5 5 5 0 11-5 5Z"/></g>
+<g id="start"><rect x="-16" y="-16" width="32" height="32" rx="2" fill="#161423" stroke="#fce6b7" stroke-width="2"/><use href="#fire" transform="scale(.78)"/></g>
+</defs>
+<rect width="1500" height="940" fill="#11101b"/>
+<g fill="#fff2d9" font-family="Segoe UI,Arial,sans-serif">
+<text x="58" y="53" font-size="17" letter-spacing="4" fill="#d5aa71">LD58   /   КАРТЫ ПРОТОТИПА</text>
+<text x="54" y="113" font-family="Georgia,serif" font-size="53">Готический склеп</text>
+<g font-size="19">
+<use href="#start" x="670" y="82"/><text x="696" y="89">Притвор</text>
+<use href="#fire" x="849" y="82"/><text x="873" y="89">Жаровня</text>
+<use href="#gate" x="1003" y="82"/><text x="1032" y="89">Портал</text>
+<path stroke="#efc280" stroke-width="4" stroke-dasharray="6 5" d="M1153 83h49"/><text x="1219" y="89">Базовый путь</text></g>
+<g transform="translate(168 201)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ff9f67" stroke-width="2" fill="#1b192c"/><path d="M-13 11V-5L-7 1V-6L0-14 7-6V1L13-5V11H4V3L0 0-4 3V11Z" fill="none" stroke-width="2.5" stroke="#ff9f67" stroke-linejoin="round"/></g>
+<text x="204" y="208" font-size="22" fill="#ff9f67">Соборный зал</text>
+<g transform="translate(476 201)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#4ce8d7" stroke-width="2" fill="#1b192c"/><path d="M0-7L-5-10H-13V8H-5L0 11 5 8H13V-10H5L0-7V11" fill="none" stroke-width="2.5" stroke="#4ce8d7" stroke-linejoin="round"/></g>
+<text x="512" y="208" font-size="22" fill="#4ce8d7">Библиотека</text>
+<g transform="translate(766 201)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#96c5ff" stroke-width="2" fill="#1b192c"/><path d="M-3-13H3V-6H10V-1H3V9H9V12H-9V9H-3V-1H-10V-6H-3Z" fill="none" stroke-width="2.5" stroke="#96c5ff" stroke-linejoin="round"/></g>
+<text x="802" y="208" font-size="22" fill="#96c5ff">Подземное кладбище</text>
+<g transform="translate(1142 201)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ffd66c" stroke-width="2" fill="#1b192c"/><path d="M-10 5L-13-9 -6-2 0-12 6-2 13-9 10 5Z M-10 10H10" fill="none" stroke-width="2.5" stroke="#ffd66c" stroke-linejoin="round"/></g>
+<text x="1178" y="208" font-size="22" fill="#ffd66c">Сокровищница</text>
+<path stroke="#4d4052" d="M55 150H1445 M55 251H1445 M520 280V846 M978 280V846 M55 870H1445"/>
+<g text-anchor="middle">
+<text x="288" y="307" fill="#90c6ff" font-family="Georgia,serif" font-size="30">I   Притвор</text>
+<path d="M189 696L189 630M189 696L255 696M321 696L321 630M387 696L387 630M189 630L189 564M189 630L255 630M255 630L255 564M321 630L321 564M321 630L387 630M387 630L387 564M189 564L189 498M255 564L321 564M321 564L321 498M387 564L387 498M189 498L189 432M189 498L255 498M255 498L255 432M255 498L321 498M387 498L387 432M255 432L321 432M321 432L387 432" fill="none" stroke="#564f67" stroke-width="15"/>
+<path d="M321 696H321V762" stroke="#ff9f67" stroke-width="5" fill="none"/>
+<g transform="translate(321 762)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ff9f67" stroke-width="2" fill="#1b192c"/><path d="M-13 11V-5L-7 1V-6L0-14 7-6V1L13-5V11H4V3L0 0-4 3V11Z" fill="none" stroke-width="2.5" stroke="#ff9f67" stroke-linejoin="round"/></g>
+<path d="M189 630H123V597V564H189" stroke="#4ce8d7" stroke-width="5" fill="none"/>
+<g transform="translate(123 597)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#4ce8d7" stroke-width="2" fill="#1b192c"/><path d="M0-7L-5-10H-13V8H-5L0 11 5 8H13V-10H5L0-7V11" fill="none" stroke-width="2.5" stroke="#4ce8d7" stroke-linejoin="round"/></g>
+<path d="M387 630H453V597V564H387" stroke="#96c5ff" stroke-width="5" fill="none"/>
+<g transform="translate(453 597)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#96c5ff" stroke-width="2" fill="#1b192c"/><path d="M-3-13H3V-6H10V-1H3V9H9V12H-9V9H-3V-1H-10V-6H-3Z" fill="none" stroke-width="2.5" stroke="#96c5ff" stroke-linejoin="round"/></g>
+<path d="M321 432H321V366" stroke="#ffd66c" stroke-width="5" fill="none"/>
+<g transform="translate(321 366)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ffd66c" stroke-width="2" fill="#1b192c"/><path d="M-10 5L-13-9 -6-2 0-12 6-2 13-9 10 5Z M-10 10H10" fill="none" stroke-width="2.5" stroke="#ffd66c" stroke-linejoin="round"/></g>
+<rect x="171" y="678" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="237" y="678" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="303" y="678" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="369" y="678" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="174" y="615" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="244" y="619" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="306" y="615" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="372" y="615" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="178" y="553" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="237" y="546" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="306" y="549" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="376" y="553" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="174" y="483" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="240" y="483" width="30" height="30" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="310" y="487" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="376" y="487" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="171" y="414" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="244" y="421" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="303" y="414" width="36" height="36" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<rect x="376" y="421" width="22" height="22" fill="#282636" stroke="#90c6ff" stroke-opacity=".55"/>
+<path d="M321 696L321 630L321 564L255 564L255 630L189 630L189 696L255 696" fill="none" stroke="#efc280" stroke-width="4" stroke-dasharray="6 5"/>
+<use href="#fire" x="189" y="696"/>
+<use href="#gate" x="255" y="696"/>
+<use href="#start" x="321" y="696"/>
+<use href="#fire" x="387" y="696"/>
+<use href="#fire" x="255" y="564"/>
+<use href="#fire" x="189" y="432"/>
+<use href="#fire" x="321" y="432"/>
+<text x="288" y="833" font-size="16" fill="#aaa6bc">4 × 5   ·   Код генерации 1946657758</text>
+<text x="749" y="307" fill="#ff92a8" font-family="Georgia,serif" font-size="30">II   Галерея реликвий</text>
+<path d="M629 714L629 654M629 714L689 714M749 714L749 654M809 714L809 654M809 714L869 714M869 714L869 654M629 654L629 594M629 654L689 654M689 654L749 654M749 654L809 654M809 654L809 594M809 654L869 654M629 594L689 594M689 594L749 594M749 594L749 534M809 594L869 594M869 594L869 534M629 534L629 474M629 534L689 534M689 534L689 474M749 534L749 474M809 534L809 474M809 534L869 534M629 474L629 414M629 474L689 474M689 474L749 474M749 474L809 474M809 474L869 474M869 474L869 414M629 414L689 414M689 414L749 414M749 414L809 414M809 414L869 414" fill="none" stroke="#564f67" stroke-width="15"/>
+<path d="M749 714H749V774" stroke="#ff9f67" stroke-width="5" fill="none"/>
+<g transform="translate(749 774)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ff9f67" stroke-width="2" fill="#1b192c"/><path d="M-13 11V-5L-7 1V-6L0-14 7-6V1L13-5V11H4V3L0 0-4 3V11Z" fill="none" stroke-width="2.5" stroke="#ff9f67" stroke-linejoin="round"/></g>
+<path d="M629 594H569V564V534H629" stroke="#4ce8d7" stroke-width="5" fill="none"/>
+<g transform="translate(569 564)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#4ce8d7" stroke-width="2" fill="#1b192c"/><path d="M0-7L-5-10H-13V8H-5L0 11 5 8H13V-10H5L0-7V11" fill="none" stroke-width="2.5" stroke="#4ce8d7" stroke-linejoin="round"/></g>
+<path d="M869 534H929V504V474H869" stroke="#96c5ff" stroke-width="5" fill="none"/>
+<g transform="translate(929 504)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#96c5ff" stroke-width="2" fill="#1b192c"/><path d="M-3-13H3V-6H10V-1H3V9H9V12H-9V9H-3V-1H-10V-6H-3Z" fill="none" stroke-width="2.5" stroke="#96c5ff" stroke-linejoin="round"/></g>
+<path d="M749 414H749V354" stroke="#ffd66c" stroke-width="5" fill="none"/>
+<g transform="translate(749 354)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ffd66c" stroke-width="2" fill="#1b192c"/><path d="M-10 5L-13-9 -6-2 0-12 6-2 13-9 10 5Z M-10 10H10" fill="none" stroke-width="2.5" stroke="#ffd66c" stroke-linejoin="round"/></g>
+<rect x="618" y="703" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="671" y="696" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="731" y="696" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="798" y="703" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="851" y="696" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="614" y="639" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="678" y="643" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="734" y="639" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="794" y="639" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="858" y="643" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="618" y="583" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="671" y="576" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="738" y="583" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="798" y="583" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="851" y="576" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="611" y="516" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="678" y="523" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="738" y="523" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="798" y="523" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="858" y="523" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="614" y="459" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="674" y="459" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="734" y="459" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="794" y="459" width="30" height="30" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="851" y="456" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="618" y="403" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="671" y="396" width="36" height="36" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="738" y="403" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="798" y="403" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<rect x="858" y="403" width="22" height="22" fill="#282636" stroke="#ff92a8" stroke-opacity=".55"/>
+<path d="M749 714L749 654L809 654L809 594L869 594L869 534L809 534L809 474L869 474L869 414L809 414L749 414L689 414" fill="none" stroke="#efc280" stroke-width="4" stroke-dasharray="6 5"/>
+<use href="#fire" x="689" y="714"/>
+<use href="#start" x="749" y="714"/>
+<use href="#fire" x="869" y="714"/>
+<use href="#fire" x="689" y="594"/>
+<use href="#fire" x="869" y="594"/>
+<use href="#fire" x="629" y="534"/>
+<use href="#fire" x="869" y="474"/>
+<use href="#gate" x="689" y="414"/>
+<text x="749" y="833" font-size="16" fill="#aaa6bc">5 × 6   ·   Код генерации 609948518</text>
+<text x="1210" y="307" fill="#d39fff" font-family="Georgia,serif" font-size="30">III   Костница</text>
+<path d="M1080 720L1080 668M1080 720L1132 720M1132 720L1132 668M1132 720L1184 720M1184 720L1184 668M1236 720L1236 668M1288 720L1340 720M1340 720L1340 668M1080 668L1080 616M1080 668L1132 668M1132 668L1132 616M1184 668L1184 616M1184 668L1236 668M1236 668L1288 668M1288 668L1340 668M1340 668L1340 616M1080 616L1080 564M1080 616L1132 616M1184 616L1184 564M1236 616L1236 564M1236 616L1288 616M1288 616L1340 616M1080 564L1080 512M1080 564L1132 564M1132 564L1132 512M1132 564L1184 564M1236 564L1236 512M1288 564L1288 512M1288 564L1340 564M1340 564L1340 512M1080 512L1080 460M1132 512L1184 512M1184 512L1184 460M1184 512L1236 512M1236 512L1236 460M1340 512L1340 460M1080 460L1080 408M1080 460L1132 460M1132 460L1132 408M1132 460L1184 460M1236 460L1288 460M1288 460L1340 460M1340 460L1340 408M1132 408L1184 408M1184 408L1236 408M1236 408L1288 408M1288 408L1340 408" fill="none" stroke="#564f67" stroke-width="15"/>
+<path d="M1236 720H1236V772" stroke="#ff9f67" stroke-width="5" fill="none"/>
+<g transform="translate(1236 772)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ff9f67" stroke-width="2" fill="#1b192c"/><path d="M-13 11V-5L-7 1V-6L0-14 7-6V1L13-5V11H4V3L0 0-4 3V11Z" fill="none" stroke-width="2.5" stroke="#ff9f67" stroke-linejoin="round"/></g>
+<path d="M1080 720H1028V694V668H1080" stroke="#4ce8d7" stroke-width="5" fill="none"/>
+<g transform="translate(1028 694)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#4ce8d7" stroke-width="2" fill="#1b192c"/><path d="M0-7L-5-10H-13V8H-5L0 11 5 8H13V-10H5L0-7V11" fill="none" stroke-width="2.5" stroke="#4ce8d7" stroke-linejoin="round"/></g>
+<path d="M1340 616H1392V590V564H1340" stroke="#96c5ff" stroke-width="5" fill="none"/>
+<g transform="translate(1392 590)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#96c5ff" stroke-width="2" fill="#1b192c"/><path d="M-3-13H3V-6H10V-1H3V9H9V12H-9V9H-3V-1H-10V-6H-3Z" fill="none" stroke-width="2.5" stroke="#96c5ff" stroke-linejoin="round"/></g>
+<path d="M1288 408H1288V356" stroke="#ffd66c" stroke-width="5" fill="none"/>
+<g transform="translate(1288 356)"><rect x="-21" y="-21" width="42" height="42" rx="6" stroke="#ffd66c" stroke-width="2" fill="#1b192c"/><path d="M-10 5L-13-9 -6-2 0-12 6-2 13-9 10 5Z M-10 10H10" fill="none" stroke-width="2.5" stroke="#ffd66c" stroke-linejoin="round"/></g>
+<rect x="1069" y="709" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1117" y="705" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1173" y="709" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1218" y="702" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1273" y="705" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1329" y="709" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1065" y="653" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1117" y="653" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1169" y="653" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1221" y="653" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1277" y="657" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1325" y="653" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1062" y="598" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1121" y="605" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1173" y="605" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1225" y="605" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1270" y="598" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1329" y="605" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1065" y="549" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1117" y="549" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1173" y="553" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1225" y="553" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1270" y="546" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1329" y="553" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1069" y="501" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1121" y="501" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1169" y="497" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1221" y="497" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1270" y="494" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1329" y="501" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1065" y="445" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1117" y="445" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1173" y="449" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1225" y="449" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1270" y="442" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1325" y="445" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1065" y="393" width="30" height="30" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1114" y="390" width="36" height="36" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1173" y="397" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1225" y="397" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1277" y="397" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<rect x="1329" y="397" width="22" height="22" fill="#282636" stroke="#d39fff" stroke-opacity=".55"/>
+<path d="M1236 720L1236 668L1288 668L1340 668L1340 616L1288 616L1236 616L1236 564L1236 512L1236 460L1288 460L1340 460L1340 512L1340 564L1288 564L1288 512" fill="none" stroke="#efc280" stroke-width="4" stroke-dasharray="6 5"/>
+<use href="#start" x="1236" y="720"/>
+<use href="#fire" x="1080" y="616"/>
+<use href="#fire" x="1288" y="616"/>
+<use href="#fire" x="1288" y="564"/>
+<use href="#gate" x="1288" y="512"/>
+<use href="#fire" x="1288" y="460"/>
+<use href="#fire" x="1132" y="408"/>
+<text x="1210" y="833" font-size="16" fill="#aaa6bc">6 × 7   ·   Код генерации 833458707</text>
+</g>
+<text x="58" y="914" font-size="20" fill="#c6c0d6">Три примера из игры. Пунктир ведёт к порталу по основной сети. Через библиотеку и кладбище можно пройти насквозь.</text></g></svg>

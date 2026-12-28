@@ -1,336 +1,184 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = System.Random;
 
-public class ProceduralGeneration : ManagedBehaviour
+public class ProceduralGeneration : MonoBehaviour
 {
-    [Header("Параметры генерации")]
-    [SerializeField, Min(1)] private int _width = 8;
-    [SerializeField, Min(1)] private int _height = 8;
-    [SerializeField, Min(0.1f)] private float _cellSize = 10f;
+    [SerializeField, Range(1,3)] int _firstFloor = 1;
+    [SerializeField, Tooltip("0 generates a fresh layout on each visit.")] int _seed;
+    [SerializeField] Shader _stoneShader;
+    [SerializeField] Shader _glowShader;
+    [SerializeField] Shader _shaftShader;
+    [SerializeField] GameObject _chest;
+    [SerializeField] GameObject _spikes;
+    [SerializeField] GameObject[] _guardians;
+    [SerializeField] GameObject[] _treasures;
 
-    [Tooltip("Если 0 — возьмём случайное значение. Одинаковый сид = одинаковая карта.")]
-    [SerializeField] private int _seed = 0;
-
-    [Header("Префабы тайлов")]
-    [SerializeField] private List<LocationTile> _locationTiles = new();
-
-    [Header("Стартовый тайл (обязательный)")]
-    [SerializeField] private LocationTile _startTile;
-
-    [Header("Опции")]
-    [SerializeField] private bool _clearChildrenOnGenerate = true;
-    [SerializeField] private bool _generateOnStart = true;
-    [SerializeField] private bool _log = false;
-
-    [Header("Плавный спавн готового плана")]
-    [SerializeField, Min(1)] private int _spawnPerFrame = 64;
-
-    private System.Random _rng;
-
-    // ==== ПЛАН (без GameObject) ====
-    private struct PlanCell
-    {
-        public LocationTile tile;
-        public int rot;           // 0..3
-        public Openings mask;     // кэш маски для rot
-        public bool hasValue;
-    }
-    private PlanCell[,] _plan;    // решение без объектов
-
-    // ==== Инстансированный грид ====
-    private GameObject[,] _spawned;
-
-    // Кэш поворотов на тайл, перегенерируется на каждую генерацию (для разнообразия)
-    private Dictionary<LocationTile, int[]> _rotCache = new();
+    readonly List<Mesh> meshes = new();
+    readonly Chest.RewardHistory chestHistory = new();
+    Material stone, glow;
+    CryptAir air;
+    Transform level;
+    public CryptPlan Plan { get; private set; }
+    public int Seed { get; private set; }
 
     public void Init()
     {
-        if (_generateOnStart) Generate();
+        stone = new Material(_stoneShader);
+        glow = new Material(_glowShader);
+        air = new CryptAir(_shaftShader);
+        Generate();
         G.Game.GameEnd.AddListener(Generate);
     }
 
-    [ContextMenu("Generate")]
-    public void Generate(bool _ = false)
+    void Clear()
     {
-        _seed = 0;
-        if (_locationTiles == null || _locationTiles.Count == 0)
+        air?.Clear();
+        if (level)
         {
-            Debug.LogError("Нет тайлов в _locationTiles.");
-            return;
+            level.gameObject.SetActive(false);
+            Destroy(level.gameObject);
         }
-        if (_startTile == null)
-        {
-            Debug.LogError("Не задан Start Tile!");
-            return;
-        }
-
-        // Сид
-        if (_seed == 0)
-            _seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
-        _rng = new System.Random(_seed);
-        if (_log) Debug.Log($"Seed: {_seed}");
-
-        // Чистим детей (видимые объекты)
-        if (_clearChildrenOnGenerate)
-        {
-            for (int i = transform.childCount - 1; i >= 0; i--)
-                Destroy(transform.GetChild(i).gameObject);
-        }
-
-        _plan = new PlanCell[_width, _height];
-        _spawned = new GameObject[_width, _height];
-        _rotCache.Clear();
-
-        // Подготовка: кэш ротаций
-        PrecomputeRotations();
-
-        // 1) Ставим фиксированный старт в центр (только в плане, без Instantiate)
-        var (cx, cy) = (_width / 2, _height / 2);
-        if (!PlanPlaceStart(cx, cy))
-        {
-            Debug.LogWarning("Не удалось подобрать поворот для стартового тайла (нужна ровно одна открытая сторона).");
-            return;
-        }
-
-        // 2) Бэктрекинг по плану (без объектов)
-        var tilesInOrder = WeightedOrder(_locationTiles); // разовая взвешенная перестановка
-        bool ok = BacktrackPlacePlan(NextCoord(0, 0), tilesInOrder);
-
-        if (!ok)
-        {
-            Debug.LogWarning("Не удалось собрать карту, попробуй другой сид.");
-            return;
-        }
-
-        if (_log) Debug.Log("План готов, начинаю спавн по кадрам…");
-
-        // 3) Спавним по плану — батчами за несколько кадров
-        StopAllCoroutines();
-        StartCoroutine(SpawnPlanCoroutine());
+        foreach (var mesh in meshes) Destroy(mesh);
+        meshes.Clear();
     }
 
-    // -------------------------------------------------
-    //                 ПОДГОТОВКА ДАННЫХ
-    // -------------------------------------------------
-    private void PrecomputeRotations()
+    void OnDestroy()
     {
-        // Для каждого тайла — список разрешённых четвертных поворотов, случайно перемешанный
-        foreach (var t in _locationTiles)
+        if (G.Game) G.Game.GameEnd.RemoveListener(Generate);
+        Clear();
+        Destroy(stone);
+        Destroy(glow);
+        air?.Dispose();
+    }
+
+    public void Generate(bool win = false)
+    {
+        Clear();
+        int floor = Plan == null ? _firstFloor : win ? Plan.Floor % 3 + 1 : Plan.Floor;
+        Seed = _seed == 0 ? UnityEngine.Random.Range(1,int.MaxValue) : _seed;
+        Plan = new CryptPlan(floor,Seed);
+        var random = new Random(Seed);
+        level = new GameObject($"Crypt {floor} (seed {Seed})").transform;
+        level.SetParent(transform,false);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = .065f;
+        RenderSettings.fogColor = floor == 1 ? new Color32(17,20,39,255) :
+            floor == 2 ? new Color32(35,14,29,255) : new Color32(24,14,42,255);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color32(86,78,100,255);
+
+        var spawn = new GameObject("SpawnPoint").transform;
+        spawn.SetParent(level,false);
+        spawn.tag = "SpawnPoint";
+        spawn.position = CryptArchitecture.NaveSpawn(Plan);
+        var architecture = new CryptArchitecture(level, floor, random, air);
+        for (int i=0; i<Plan.Count; i++) architecture.Build(Plan,i,stone,meshes);
+        foreach (var wing in Plan.Wings)
         {
-            if (!_rotCache.ContainsKey(t))
-                _rotCache[t] = BuildShuffledRots(t);
+            architecture.BuildWing(Plan,wing,stone,meshes);
+            PopulateWing(wing);
         }
-        if (!_rotCache.ContainsKey(_startTile))
-            _rotCache[_startTile] = BuildShuffledRots(_startTile);
+        architecture.Finish(glow,meshes);
+        air.BakeShadows(level);
+        Populate(random);
     }
 
-    private int[] BuildShuffledRots(LocationTile t)
+    // The latch faces local +Z on the chest prefab. Aim it down the approach.
+    void PlaceChest(Vector3 position, Vector3 approach)
     {
-        if (!t.AllowRotation)
-            return new[] { 0 };
+        var chest = Instantiate(_chest,position,Quaternion.LookRotation(approach-position),level);
+        chest.GetComponent<Chest>().History = chestHistory;
+    }
 
-        int[] rots = { 0, 1, 2, 3 };
-        // Фишер-Йетс
-        for (int i = rots.Length - 1; i > 0; i--)
+    void PopulateWing(CryptWing wing)
+    {
+        var origin = CryptArchitecture.WingOrigin(Plan,wing);
+        var facing = Quaternion.LookRotation(CryptArchitecture.Axes[wing.Side]);
+        void Place(GameObject prefab,float x,float y,float z) =>
+            Instantiate(prefab,origin+facing*new Vector3(x,y,z),facing,level);
+
+        switch (wing.Room)
         {
-            int j = _rng.Next(i + 1);
-            (rots[i], rots[j]) = (rots[j], rots[i]);
+            case CryptRoom.Library:
+                Place(_treasures[Plan.Floor-1],.52f,.64f,4.05f);
+                break;
+            case CryptRoom.Cemetery:
+                Place(_guardians[(Plan.Floor-1)%_guardians.Length],-.74f,0,5.1f);
+                Place(_treasures[9+Plan.Floor],0,.61f,6.65f);
+                break;
+            case CryptRoom.Treasury:
+                for (int side=-1; side<=1; side+=2)
+                    PlaceChest(origin+facing*new Vector3(side*1.93f,0,4.45f),origin);
+                Place(_treasures[7],0,.78f,5.65f);
+                break;
         }
-        return rots;
     }
 
-    // -------------------------------------------------
-    //                   ПЛАНИРОВАНИЕ
-    // -------------------------------------------------
-    private bool PlanPlaceStart(int x, int y)
+    void Populate(Random rng)
     {
-        var rots = _rotCache[_startTile];
-        for (int i = 0; i < rots.Length; i++)
+        int guard = 0;
+        int chests = 0;
+        var loot = new List<GameObject>();
+        var freeBays = new List<Vector3>();
+        int spikeCount = 0;
+        for (int i=0; i<Plan.Count; i++)
         {
-            int rot = rots[i];
-            var mask = _startTile.MaskWithRotation(rot);
-            if (CountBits(mask) != 1) continue;
-
-            _plan[x, y] = new PlanCell { tile = _startTile, rot = rot, mask = mask, hasValue = true };
-            return true;
-        }
-        return false;
-    }
-
-    private (int x, int y) NextCoord(int x, int y)
-    {
-        int nextX = (x + 1) % _width;
-        int nextY = y + ((x + 1) / _width);
-        return (nextX, nextY);
-    }
-
-    private bool BacktrackPlacePlan((int x, int y) coord, List<LocationTile> tilesInOrder)
-    {
-        int x = coord.x;
-        int y = coord.y;
-
-        // Конец? — план готов
-        if (y >= _height) return true;
-
-        // Пропускаем уже заполненные (например, центр)
-        if (_plan[x, y].hasValue)
-            return BacktrackPlacePlan(NextCoord(x, y), tilesInOrder);
-
-        // Ограничения по краям в виде маски запретов
-        // (если на границе — соответствующая сторона обязана быть закрыта)
-        // Мы просто отбрасываем варианты, где маска «смотрит наружу».
-        foreach (var tile in tilesInOrder)
-        {
-            var rots = _rotCache[tile];
-            for (int i = 0; i < rots.Length; i++)
+            if (Plan.Hearth[i] || i == Plan.Exit || Plan.WingBay(i)) continue;
+            Vector3 center = CryptArchitecture.Center(Plan,i);
+            int degree = Plan.Degree(i);
+            int wall = rng.Next(4);
+            bool hasLoot = false;
+            if (degree < 4)
             {
-                int rot = rots[i];
-                var mask = tile.MaskWithRotation(rot);
-
-                // Границы поля
-                if (x == 0 && Has(mask, Openings.West)) continue;
-                if (x == _width - 1 && Has(mask, Openings.East)) continue;
-                if (y == 0 && Has(mask, Openings.South)) continue;
-                if (y == _height - 1 && Has(mask, Openings.North)) continue;
-
-                // Согласование с уже поставленными соседями
-                if (!MatchesNeighborsPlan(x, y, mask)) continue;
-
-                // Поставили в план
-                _plan[x, y] = new PlanCell { tile = tile, rot = rot, mask = mask, hasValue = true };
-
-                if (BacktrackPlacePlan(NextCoord(x, y), tilesInOrder))
-                    return true;
-
-                // Откат
-                _plan[x, y].hasValue = false;
-            }
-        }
-
-        return false;
-    }
-
-    private bool MatchesNeighborsPlan(int x, int y, Openings here)
-    {
-        // LEFT
-        if (x - 1 >= 0 && _plan[x - 1, y].hasValue)
-        {
-            var leftMask = _plan[x - 1, y].mask;
-            bool needConnect = Has(leftMask, Openings.East);
-            if (needConnect != Has(here, Openings.West)) return false;
-        }
-        // RIGHT
-        if (x + 1 < _width && _plan[x + 1, y].hasValue)
-        {
-            var rightMask = _plan[x + 1, y].mask;
-            bool needConnect = Has(rightMask, Openings.West);
-            if (needConnect != Has(here, Openings.East)) return false;
-        }
-        // DOWN
-        if (y - 1 >= 0 && _plan[x, y - 1].hasValue)
-        {
-            var bottomMask = _plan[x, y - 1].mask;
-            bool needConnect = Has(bottomMask, Openings.North);
-            if (needConnect != Has(here, Openings.South)) return false;
-        }
-        // UP
-        if (y + 1 < _height && _plan[x, y + 1].hasValue)
-        {
-            var topMask = _plan[x, y + 1].mask;
-            bool needConnect = Has(topMask, Openings.South);
-            if (needConnect != Has(here, Openings.North)) return false;
-        }
-        return true;
-    }
-
-    // -------------------------------------------------
-    //                 ПОСТРОЕНИЕ СЦЕНЫ
-    // -------------------------------------------------
-    private System.Collections.IEnumerator SpawnPlanCoroutine()
-    {
-        int spawnedThisFrame = 0;
-
-        for (int y = 0; y < _height; y++)
-        {
-            for (int x = 0; x < _width; x++)
-            {
-                var cell = _plan[x, y];
-                if (!cell.hasValue) continue;
-
-                // Инстанцируем
-                var go = Instantiate(cell.tile.gameObject, IndexToWorld(x, y), RotationFromQuarterTurns(cell.rot), transform);
-                _spawned[x, y] = go;
-
-                // Инициализация тайла (у вас была)
-                var lt = go.GetComponent<LocationTile>();
-                lt?.SetupRuntime(_rng);
-
-                // Плавный спавн партиями
-                if (++spawnedThisFrame >= _spawnPerFrame)
+                while (Plan.Open(i,wall)) wall = (wall+1)%4;
+                var dir = CryptArchitecture.Axes[wall];
+                var tangent = CryptArchitecture.Axes[(wall+1)%4];
+                var shelf = center + dir * (CryptArchitecture.Radius(Plan,i)-.74f);
+                bool cache = degree == 1 || (degree == 3 && rng.Next(3)==0)
+                    || (chests < Plan.Floor && Plan.Distance[i] >= 2);
+                if (cache)
                 {
-                    spawnedThisFrame = 0;
-                    yield return null; // продолжим на следующий кадр
+                    PlaceChest(shelf+tangent*.54f,center+tangent*.54f);
+                    chests++;
+                }
+                hasLoot = cache || rng.NextDouble()<.55f;
+                if (hasLoot)
+                {
+                    if (loot.Count == 0) loot.AddRange(_treasures);
+                    int pick = rng.Next(loot.Count);
+                    // The carved face is local -Z. Keep a little variation facing the aisle.
+                    var pose=Quaternion.LookRotation(dir)*Quaternion.Euler(0,rng.Next(4)*6-9,0);
+                    Instantiate(loot[pick],shelf-tangent*(cache ? .56f : 0)+Vector3.up*.04f,pose,level);
+                    loot.RemoveAt(pick);
                 }
             }
+            if (Plan.Distance[i] < 2) continue;
+            bool watched = degree == 1 || rng.Next(7) < Plan.Floor+1;
+            if (watched)
+            {
+                // Use the opposite half of the corridor, including in narrow turns.
+                int side = hasLoot ? wall : 0;
+                while (!hasLoot && !Plan.Open(i,side)) side++;
+                Vector3 perch = center + CryptArchitecture.Axes[(side+1)%4]*.73f;
+                if (hasLoot) perch -= CryptArchitecture.Axes[wall]*.68f;
+                Instantiate(_guardians[guard++ % _guardians.Length],perch,Quaternion.identity,level);
+            }
+            else if (degree > 1)
+            {
+                if (!hasLoot) freeBays.Add(center);
+                if (rng.Next(6) < Plan.Floor) spikeCount++;
+            }
         }
-
-        if (_log) Debug.Log("Готово!");
-    }
-
-    // -------------------------------------------------
-    //                 УТИЛИТЫ/МИКРООПТИМИЗАЦИИ
-    // -------------------------------------------------
-    private static bool Has(Openings m, Openings f) => (m & f) != 0;
-
-    private static int CountBits(Openings m)
-    {
-        int c = 0;
-        if ((m & Openings.North) != 0) c++;
-        if ((m & Openings.East) != 0) c++;
-        if ((m & Openings.South) != 0) c++;
-        if ((m & Openings.West) != 0) c++;
-        return c;
-    }
-
-    private List<LocationTile> WeightedOrder(List<LocationTile> src)
-    {
-        // Без дублирования и лишних аллокаций:
-        // Считаем ключ: key = random^(1/weight), сортируем по убыванию
-        var tmp = new List<(LocationTile tile, double key)>(src.Count);
-        for (int i = 0; i < src.Count; i++)
+        // Reserve the entire bay for spikes, including the space needed to stand
+        // in front of loot. Keep the rolled count only while empty bays remain.
+        while (spikeCount-- > 0 && freeBays.Count > 0)
         {
-            var t = src[i];
-            double w = Math.Max(1e-4, t.weight); // защита от 0
-            double u = _rng.NextDouble();
-            double key = Math.Pow(u, 1.0 / w);
-            tmp.Add((t, key));
-        }
-        tmp.Sort((a, b) => b.key.CompareTo(a.key));
-        var res = new List<LocationTile>(src.Count);
-        for (int i = 0; i < tmp.Count; i++) res.Add(tmp[i].tile);
-        return res;
-    }
-
-    private Quaternion RotationFromQuarterTurns(int q) => Quaternion.Euler(0f, 90f * ((q % 4 + 4) % 4), 0f);
-
-    private Vector3 IndexToWorld(int x, int y)
-    {
-        float offsetX = (_width - 1) * _cellSize * 0.5f;
-        float offsetY = (_height - 1) * _cellSize * 0.5f;
-        return new Vector3(x * _cellSize - offsetX, 0f, y * _cellSize - offsetY);
-    }
-
-#if UNITY_EDITOR
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, transform.localScale);
-        Gizmos.color = new Color(1, 1, 1, 0.2f);
-        for (int y = 0; y < _height; y++)
-        {
-            for (int x = 0; x < _width; x++)
-                Gizmos.DrawWireCube(IndexToWorld(x, y), new Vector3(_cellSize, 0.05f, _cellSize));
+            int index = rng.Next(freeBays.Count);
+            var trap = Instantiate(_spikes,freeBays[index],Quaternion.identity,level);
+            trap.GetComponent<SpikesTrap>().Activate();
+            freeBays.RemoveAt(index);
         }
     }
-#endif
 }
