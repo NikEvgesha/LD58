@@ -28,7 +28,11 @@ public class PlayerStatManager : MonoBehaviour
         get => _refuge && _refuge.Contains(transform.position) ? _refuge : null;
         set => _refuge = value;
     }
-    public float FearLimit => _fearLimit;
+    public float BaseHP => _hpMax;
+    public float BaseFearLimit => _fearLimit;
+    public float MaxHP => BaseHP + PermanentUpgrades.HealthBonus(G.SaveManager.Upgrades.Rank(UpgradeTrack.Health));
+    public float FearLimit => BaseFearLimit + PermanentUpgrades.ResolveBonus(G.SaveManager.Upgrades.Rank(UpgradeTrack.Resolve));
+    public float RepelSeconds => PermanentUpgrades.FocusSeconds(G.SaveManager.Upgrades.Rank(UpgradeTrack.Lantern));
     private float _fearAdd = 0;
     private float _fear = -1;
     public float Fear
@@ -38,9 +42,9 @@ public class PlayerStatManager : MonoBehaviour
         {
             value = Refuge ? 0 : Mathf.Max(0, value);
             if (_fear == value) return;
-            if (value >= _fearLimit)
+            if (value >= FearLimit)
             {
-                _fear = _fearLimit;
+                _fear = FearLimit;
                 DeadFear();
             }
             else
@@ -96,8 +100,9 @@ public class PlayerStatManager : MonoBehaviour
             return;
         }
 
-        HP = _hpMax;
+        HP = MaxHP;
         Fear = 0;
+        G.SaveManager.Upgrades.Purchased += UpgradePurchased;
         G.Game.GameStart.AddListener(StartNew);
         G.Inventory.ItemUsed.AddListener(UseItem);
     }
@@ -105,11 +110,32 @@ public class PlayerStatManager : MonoBehaviour
     {
         _fearAdd = 0;
         if (G.EffectsControllerTimedUI) G.EffectsControllerTimedUI.ResetDamage();
-        HP = _hpMax;
+        HP = MaxHP;
         Fear = 0;
+        SyncGauges();
     }
+
+    private void UpgradePurchased(UpgradeTrack track)
+    {
+        if (track == UpgradeTrack.Lantern) return;
+        if (track == UpgradeTrack.Health) HP = MaxHP;
+        SyncGauges();
+    }
+
+    private void SyncGauges()
+    {
+        // A prefab gauge can still have its original limit when a save is loaded.
+        foreach (var bar in GetComponentsInChildren<ValueBar>())
+        {
+            bar.SetRange(0, bar.HighIsDanger ? FearLimit : MaxHP);
+            bar.Value = bar.HighIsDanger ? Fear : HP;
+            bar.SnapToTarget();
+        }
+    }
+
     private void OnDestroy()
     {
+        if (G.SaveManager) G.SaveManager.Upgrades.Purchased -= UpgradePurchased;
         if (G.Game) G.Game.GameStart.RemoveListener(StartNew);
         if (G.Inventory) G.Inventory.ItemUsed.RemoveListener(UseItem);
         if (G.PlayerStatManager == this)
@@ -124,7 +150,7 @@ public class PlayerStatManager : MonoBehaviour
             case ConsumableType.GhostTrap:
                 break;
             case ConsumableType.HealPotion:
-                HP = _hpMax;
+                HP = MaxHP;
                 break;
             case ConsumableType.FearPotion:
                 Fear = 0;

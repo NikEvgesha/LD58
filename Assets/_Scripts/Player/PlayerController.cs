@@ -12,6 +12,7 @@ public class PlayerController : ManagedBehaviour
     private CharacterController _characterController;
     private Vector3 _velocity;
     private Transform _cam;
+    private Vector3 _dungeonView;
     private bool _isAccelerated = false;
     private bool _isMoving = false;
     private bool _isGrounded = false;
@@ -30,6 +31,7 @@ public class PlayerController : ManagedBehaviour
     {
         _characterController = GetComponent<CharacterController>();
         _cam = Camera.main.transform;
+        _dungeonView = _cam.localPosition;
         Cursor.lockState = CursorLockMode.Locked;
         _animator = GetComponentInChildren<Animator>();
         EnsureDefaultBindingsIfEmpty();
@@ -40,8 +42,10 @@ public class PlayerController : ManagedBehaviour
         _characterController.enabled = false;
         transform.SetPositionAndRotation(spawn.position, spawn.rotation);
         _velocity = Vector3.zero;
-        _xRotation = 0;
-        _cam.localRotation = Quaternion.identity;
+        _cam.localPosition = _dungeonView + (G.Game.IsSurface ? Vector3.up * (.58f / _cam.lossyScale.y) : Vector3.zero);
+        if (G.EffectsControllerTimedUI) G.EffectsControllerTimedUI.SetRestPosition(_cam.localPosition);
+        _xRotation = G.Game.IsSurface ? G.Game.Yard.ArrivalPitch : 0;
+        _cam.localRotation = Quaternion.Euler(_xRotation, 0, 0);
         _characterController.enabled = true;
     }
 
@@ -92,8 +96,8 @@ public class PlayerController : ManagedBehaviour
         _isMoving = move.sqrMagnitude > 0.0001f;
 
         // Спринт (Shift / нажатие левого стика)
-        _isAccelerated = _sprintAction.IsPressed();
-        float speed = _isAccelerated ? _maxSpeed : _moveSpeed;
+        _isAccelerated = _sprintAction.IsPressed() && !LanternFocus.Held;
+        float speed = _isAccelerated ? _maxSpeed : _moveSpeed * (LanternFocus.Held ? .68f : 1);
         _animator.SetFloat("Speed", move.sqrMagnitude*speed/_moveSpeed);
         _characterController.Move(move * speed * Time.deltaTime);
     }

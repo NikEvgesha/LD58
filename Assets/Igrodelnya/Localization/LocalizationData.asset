@@ -16,6 +16,146 @@ MonoBehaviour:
   - Ru
   - En
   entries:
+  - Key: Upgrade/Tabs
+    Translations:
+    - "Улучшения"
+    - "Upgrades"
+  - Key: Upgrade/Lantern
+    Translations:
+    - "Фонарь"
+    - "Lantern"
+  - Key: Upgrade/Health
+    Translations:
+    - "Здоровье"
+    - "Health"
+  - Key: Upgrade/Resolve
+    Translations:
+    - "Стойкость"
+    - "Resolve"
+  - Key: Upgrade/Lantern/Stat
+    Translations:
+    - "Время отпугивания духа"
+    - "Time to repel a spirit"
+  - Key: Upgrade/Health/Stat
+    Translations:
+    - "Максимум здоровья"
+    - "Maximum health"
+  - Key: Upgrade/Resolve/Stat
+    Translations:
+    - "Предел страха"
+    - "Fear threshold"
+  - Key: Upgrade/Rank
+    Translations:
+    - "Ур. {0} / {1}"
+    - "Lv. {0} / {1}"
+  - Key: Upgrade/Seconds
+    Translations:
+    - "{0} с"
+    - "{0} s"
+  - Key: Upgrade/Buy
+    Translations:
+    - "Улучшить"
+    - "Upgrade"
+  - Key: Upgrade/Full
+    Translations:
+    - "Высший уровень"
+    - "Max level"
+  - Key: Upgrade/Keep
+    Translations:
+    - "Все улучшения сохраняются после гибели"
+    - "All upgrades stay with you after death"
+  - Key: Upgrade/Lack
+    Translations:
+    - "Не хватает монет"
+    - "Not enough coins"
+  - Key: Surface/Trade
+    Translations:
+    - "E  ·  Лавка у пещеры"
+    - "E  ·  Trade at the cave shop"
+  - Key: Surface/First
+    Translations:
+    - "Вход в склеп  ·  Этаж I"
+    - "Enter the crypt  ·  Floor I"
+  - Key: Surface/Leave
+    Translations:
+    - "Во двор"
+    - "Courtyard"
+  - Key: Surface/Back
+    Translations:
+    - "Назад"
+    - "Back"
+  - Key: Surface/Return
+    Translations:
+    - "На поверхность"
+    - "To the surface"
+  - Key: Surface/Descend
+    Translations:
+    - "Спуститься"
+    - "Go deeper"
+  - Key: Surface/Rescue
+    Translations:
+    - "Вас вынесли к лавке  ·  Монеты +{0}"
+    - "Rescued at the shop  ·  Coins +{0}"
+  - Key: Surface/Ash
+    Translations:
+    - "E  ·  Поговорить с Эшем"
+    - "E  ·  Talk to Ash"
+  - Key: Surface/Rowan
+    Translations:
+    - "E  ·  Поговорить с Роуэн"
+    - "E  ·  Talk to Rowan"
+  - Key: Surface/Maps
+    Translations:
+    - "Эш  ·  Один вход, а карты у нас разные."
+    - "Ash  ·  Same cave, two different maps."
+  - Key: Surface/Watch
+    Translations:
+    - "Эш  ·  Свети на духов, пока не отступят."
+    - "Ash  ·  Hold the light until spirits flee."
+  - Key: Surface/Scales
+    Translations:
+    - "Роуэн  ·  На весах нужен сам рыцарь."
+    - "Rowan  ·  Put the knight on the scales."
+  - Key: Surface/Fire
+    Translations:
+    - "Роуэн  ·  Страшно? Найди огонь."
+    - "Rowan  ·  Scared? Find a fire."
+  - Key: Lantern/Focus
+    Translations:
+    - "Удерживайте ЛКМ · отпугнуть духа"
+    - "Hold LMB · repel the spirit"
+  - Key: Lantern/Push
+    Translations:
+    - "ЛКМ · оттесните рыцаря на плиту"
+    - "Hold LMB · push the knight onto the plate"
+  - Key: Lantern/Stunned
+    Translations:
+    - "Дух отступил"
+    - "Spirit repelled"
+  - Key: Lantern/Turn
+    Translations:
+    - "Осветите кристалл на левой стене"
+    - "Light the crystal on the left wall"
+  - Key: Lantern/Charge
+    Translations:
+    - "Удерживайте ЛКМ · зажечь кристалл"
+    - "Hold LMB · light the crystal"
+  - Key: Lantern/Locked
+    Translations:
+    - "Заслонку открывает нажимная плита"
+    - "The pressure plate lifts the shutter"
+  - Key: Lantern/Chain
+    Translations:
+    - "E · опустить противовес"
+    - "E · lower the counterweight"
+  - Key: Lantern/Spare
+    Translations:
+    - "Потяните за золотую цепь у стены"
+    - "Pull the golden chain by the wall"
+  - Key: Lantern/Open
+    Translations:
+    - "Сокровищница открыта"
+    - "Treasury unlocked"
   - Key: Crypt/Take
     Translations:
     - "Удерживайте, чтобы забрать"
@@ -78,7 +218,7 @@ MonoBehaviour:
     - "Opens a chest"
   - Key: Crypt/GhostTrap
     Translations:
-    - "Ловушка для духов"
+    - "Ловушка\nдля духов"
     - "Ghost trap"
   - Key: Crypt/GhostTrap/Use
     Translations:
@@ -106,12 +246,12 @@ MonoBehaviour:
     - "Portal stone"
   - Key: Crypt/Teleport/Use
     Translations:
-    - "Завершает спуск с добычей"
+    - "Завершает спуск и сохраняет всю добычу"
     - "Ends the run and keeps all loot"
   - Key: Crypt/Buy
     Translations:
-    - "Нажмите на товар, чтобы купить его."
-    - "Click an item to buy it."
+    - "Купить"
+    - "Buy"
   - Key: Crypt/Enter
     Translations:
     - "Войти в склеп"
@@ -152,6 +292,122 @@ MonoBehaviour:
     Translations:
     - "Продолжить"
     - "Resume"
+  - Key: Bag/Loot
+    Translations:
+    - "Добыча"
+    - "Loot"
+  - Key: Bag/Supplies
+    Translations:
+    - "Запасы"
+    - "Supplies"
+  - Key: Bag/Stock
+    Translations:
+    - "В запасе"
+    - "Owned"
+  - Key: Bag/Empty
+    Translations:
+    - "Рюкзак и сумка пока пусты"
+    - "Your backpack and secure bag are empty"
+  - Key: Bag/Inspect
+    Translations:
+    - "Наведите на находку, чтобы рассмотреть её"
+    - "Hover over a treasure to inspect it"
+  - Key: Bag/Use
+    Translations:
+    - "Закройте инвентарь, чтобы использовать предметы в склепе"
+    - "Close your inventory to use items in the crypt"
+  - Key: Bag/Protected
+    Translations:
+    - "Добыча в сумке принесёт золото даже при поражении"
+    - "Items in the secure bag pay out even if you die"
+  - Key: Lore/Adventures for dummies
+    Translations:
+    - "На первой странице крупно выведено «Беги»."
+    - "The first page has a single word in bold. Run."
+  - Key: Lore/Dungeon Tales
+    Translations:
+    - "Последняя глава написана почерком читателя."
+    - "The last chapter is in the reader’s handwriting."
+  - Key: Lore/The grimoire
+    Translations:
+    - "Чернила на полях шевелятся в свете свечи."
+    - "The ink in the margins stirs in candlelight."
+  - Key: Lore/Necronomicon
+    Translations:
+    - "Из-под запертой обложки доносится шёпот."
+    - "A whisper slips through the locked cover."
+  - Key: Lore/Boo
+    Translations:
+    - "Этот робкий дух пугается собственного эха."
+    - "This timid ghost is afraid of its own echo."
+  - Key: Lore/Swamp light
+    Translations:
+    - "Заблудшим путникам он кажется огнём родного дома."
+    - "Lost travellers mistake its glow for the lights of home."
+  - Key: Lore/Death
+    Translations:
+    - "В складках её плаща застрял песок из сотен часов."
+    - "The folds of her cloak hold sand from a hundred hourglasses."
+  - Key: Lore/Dead knight
+    Translations:
+    - "Рыцарь всё ещё стоит на страже забытой могилы."
+    - "The knight still guards a forgotten grave."
+  - Key: Lore/Bronze goblet
+    Translations:
+    - "На дне чаши зеленеет старинная монета."
+    - "An ancient coin has turned green at the bottom of the cup."
+  - Key: Lore/Silver Goblet
+    Translations:
+    - "В серебре отражается чужое лицо."
+    - "A stranger’s face looks back from the silver."
+  - Key: Lore/Gold Goblet
+    Translations:
+    - "Кубок с последнего пира короля подземелий."
+    - "A cup from the last feast of the king of the depths."
+  - Key: Lore/Marble goblet
+    Translations:
+    - "Холодный мрамор тонок, как яичная скорлупа."
+    - "The cold marble is as thin as an eggshell."
+  - Key: Lore/Pickaxe
+    Translations:
+    - "В железе застрял осколок чёрного камня."
+    - "A shard of black stone is wedged in the iron."
+  - Key: Lore/Jack-o'-lantern
+    Translations:
+    - "Внутри тыквы горит свеча, которая не тает."
+    - "Inside the pumpkin, a candle burns without melting."
+  - Key: Lore/Bear Totem
+    Translations:
+    - "На спине медведя вырезана карта зимнего леса."
+    - "A map of a winter forest is carved into the bear’s back."
+  - Key: Lore/Boar Totem
+    Translations:
+    - "На клыках остались следы позолоты."
+    - "Traces of gold leaf cling to the tusks."
+  - Key: Lore/Rabbit Totem
+    Translations:
+    - "Уши зайца повёрнуты к далёкому звону колоколов."
+    - "The rabbit’s ears point towards the distant bells."
+  - Key: Lore/Owl Totem
+    Translations:
+    - "В глазах совы мерцают огни соборных витражей."
+    - "The cathedral’s stained glass glimmers in the owl’s eyes."
+  - Key: Lore/Vase1
+    Translations:
+    - "Сквозь зелёную глазурь проступают листья плюща."
+    - "Ivy leaves show through the green glaze."
+  - Key: Lore/Azure amphora
+    Translations:
+    - "Если приложить ухо к горлышку, слышен прибой."
+    - "Hold the amphora to your ear to hear the sea."
+  - Key: Lore/Moon vase
+    Translations:
+    - "На фарфоре проступает узкий серп луны."
+    - "A slender crescent moon shines through the porcelain."
+  - Key: Lore/Ruby urn
+    Translations:
+    - "Пепел на дне урны до сих пор тёплый."
+    - "The ashes at the bottom of the urn are still warm."
   - Key: Relic/Adventures for dummies
     Translations:
     - "Азбука приключений"

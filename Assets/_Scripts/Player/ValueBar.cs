@@ -39,6 +39,7 @@ public class ValueBar : ManagedBehaviour
     private Vector3 baseScale;
     private Text readout;
     private int shown = -1;
+    private int shownMax = -1;
     public bool HighIsDanger => dangerEnd == DangerEnd.HighIsDanger;
 
     // Keep the stat event bindings, interpolation and danger animation on the player.
@@ -179,10 +180,12 @@ public class ValueBar : ManagedBehaviour
     {
         if (valueText) valueText.text = value.ToString(numberFormat);
         int count = Mathf.RoundToInt(value);
-        if (readout && count != shown)
+        int limit = Mathf.RoundToInt(max);
+        if (readout && (count != shown || limit != shownMax))
         {
             shown = count;
-            readout.text = count + " / " + Mathf.RoundToInt(max);
+            shownMax = limit;
+            readout.text = count + " / " + limit;
         }
     }
 

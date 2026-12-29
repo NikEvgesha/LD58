@@ -11,7 +11,8 @@ internal sealed partial class CryptArchitecture
     {
         var p = Center(plan,wing.First);
         if (wing.Through) p = (p + Center(plan,wing.Second))*.5f;
-        return p + Axes[wing.Side]*(Pitch/2);
+        float offset = wing.Room == CryptRoom.Treasury ? HallOfScales.Length : 0;
+        return p + Axes[wing.Side]*(Pitch/2 + offset);
     }
 
     public static Vector3 NaveSpawn(CryptPlan plan) =>

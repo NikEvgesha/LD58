@@ -1,5 +1,6 @@
 Shader "LD58/Crypt masonry"
 {
+    Properties { _Outside("Moonlight", Float) = 0 }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -15,6 +16,19 @@ Shader "LD58/Crypt masonry"
             // Up to eight local, coloured pools of light per architectural bay.
             float4 _Sources[8]; // xyz position, w inverse radius
             float4 _Tints[8];   // rgb radiance, w flicker
+            half _Outside;
+            float3 _Campfire, _ShopLamp;
+            // Perspective reflection of a light in the broken surface of the paving.
+            float streak(float3 p, float3 view, float3 light)
+            {
+                float2 delta = light.xz - p.xz;
+                float d = length(delta);
+                float along = dot(view.xz, -delta);
+                float across = dot(view.xz, float2(-delta.y,delta.x));
+                float strip = saturate(1-abs(across)*1.7);
+                float falloff = saturate(1-abs(view.y*d-light.y*length(view.xz))*.34);
+                return step(0,along)*strip*strip*falloff;
+            }
             struct Vertex {
                 float4 vertex : POSITION;
                 float3 normal : NORMAL;
@@ -45,7 +59,8 @@ Shader "LD58/Crypt masonry"
                 float3 eye = _WorldSpaceCameraPos - i.world;
                 float dist = length(eye);
                 half3 n = i.normal;
-                half3 lighting = half3(.225,.27,.425) * (.89 + .3*n.y);
+                half3 lighting = lerp(half3(.225,.27,.425),half3(.49,.56,.87),_Outside)
+                               * (.89 + .3*n.y - .11*n.x*_Outside);
                 [unroll] for (int j=0; j<8; j++)
                 {
                     float3 toLight = _Sources[j].xyz - i.world;
@@ -59,7 +74,20 @@ Shader "LD58/Crypt masonry"
                 lighting /= 1 + .29 * max(lighting - 1,0);
                 half3 base = i.color.rgb * lighting;
                 half3 col = lerp(base, i.color.rgb, i.effect.x);
-                float mist = saturate(1-exp2(-.0046 * dist*dist))*(1-.48*i.effect.x);
+                if (_Outside > .5 && n.y > .98 && abs(i.world.y)<.01)
+                {
+                    float2 cell=floor(i.world.xz*float2(27,49));
+                    float wet=frac(52.982*frac(dot(cell,float2(.06711,.00584))));
+                    float3 v=eye/max(.01,dist);
+                    float3 pools = half3(.07,.85,.58)*streak(i.world,v,float3(0,2.4,9.5));
+                    pools += half3(1,.42,.09)*(streak(i.world,v,float3(-2.18,1.4,9.34)) +
+                             streak(i.world,v,float3(2.18,1.4,9.34)) +
+                             streak(i.world,v,_Campfire) +
+                             streak(i.world,v,_ShopLamp));
+                    col += pools * (.12+.86*wet*wet);
+                }
+                float mist = saturate(1-exp2(-lerp(.0046,.0008,_Outside) * dist*dist))
+                             *(1-lerp(.48,1.,_Outside)*i.effect.x);
                 return half4(lerp(col,unity_FogColor.rgb,mist),1);
             }
             ENDCG

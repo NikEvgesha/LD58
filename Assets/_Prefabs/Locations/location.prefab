@@ -44,7 +44,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c64af8c20ad24c74eae9c0cd815edf14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProceduralGeneration
-  _firstFloor: 1
   _seed: 0
   _stoneShader: {fileID: 4800000, guid: ffbc6217227d4b599de45beab198c7c9, type: 3}
   _glowShader: {fileID: 4800000, guid: bbc7417227d4b599de45beab198c7cca, type: 3}

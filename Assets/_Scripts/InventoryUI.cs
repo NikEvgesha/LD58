@@ -9,7 +9,13 @@ public class InventoryUI : ManagedBehaviour
 {
     [SerializeField] InputAction _inventoryAction, _usable1, _usable2, _usable3;
     [SerializeField] MarketItemsList _marketList;
-    const int Columns=5, Rows=3, Step=154;
+    const int Columns=4,Rows=2,StepX=270,StepY=262,Gap=14;
+    const int GridWidth=Columns*StepX-Gap,GridHeight=Rows*StepY-Gap;
+    RectTransform loot,supplies;
+    Image lootTab,stockTab;
+    Text description;
+    Cell inspected;
+    SupplyRow stock;
     CryptUI ui;
     RectTransform content;
     Text worth, capacity, hint;
@@ -24,7 +30,8 @@ public class InventoryUI : ManagedBehaviour
     {
         public CollectableItem item;
         public Button button;
-        public Image icon,coin,empty;
+        public Image icon,coin,empty,setting;
+        public Sprite normal,selected;
         public Text title,price;
     }
 
@@ -68,32 +75,14 @@ public class InventoryUI : ManagedBehaviour
     {
         ui=screen;
         BuildBelt();
-        var panel=ui.Bag;
-        ui.Pic(panel,ui.Art.Symbol("bag"),-584,179,48,48);
-        ui.Caption(panel,"Pack",-355,178,390,56,38,CryptUI.Ivory,TextAnchor.MiddleLeft);
-        ui.Pic(panel,ui.Art.Symbol("coin"),23,180,36,36);
-        worth=ui.Label(panel,"",99,178,102,42,28,CryptUI.Gold,TextAnchor.MiddleLeft,true);
-        ui.Pic(panel,ui.Art.Symbol("lock"),259,180,44,44);
-        ui.Caption(panel,"SecureBag",411,178,249,54,34,CryptUI.Gold,TextAnchor.MiddleLeft);
-        capacity=ui.Label(panel,"",579,178,93,48,25,CryptUI.Ivory,TextAnchor.MiddleRight,true);
-        var spine=ui.Pic(panel,ui.Art.Rule(264),193,-66,528,26);
-        spine.transform.localRotation=Quaternion.Euler(0,0,90);
-        var view=ui.Node(panel,"Pack viewport",-225,-85,768,456);
-        view.gameObject.AddComponent<RectMask2D>();
-        view.gameObject.AddComponent<Image>().color=Color.clear;
-        content=ui.Node(view,"Relics",0,0,768,456);
-        content.pivot=content.anchorMin=content.anchorMax=new Vector2(.5f,1);
-        scroll=view.gameObject.AddComponent<ScrollRect>();
-        scroll.viewport=view;
-        scroll.content=content;
-        scroll.horizontal=false;
-        scroll.scrollSensitivity=55;
-        scroll.movementType=ScrollRect.MovementType.Clamped;
-
-        for(int i=0;i<G.Inventory.SafeBagCapacity;i++)
-            safe.Add(CreateCell(panel,427,69-Step*i,true));
-        hint=ui.Caption(panel,"MoveRelic",-225,-362,757,55,26,CryptUI.Muted);
-        ui.Caption(panel,"KeepRelic",427,-358,406,74,25,CryptUI.Gold);
+        lootTab=ui.Command(ui.Bag,"Bag/Loot",-531,333,336,false,()=>ShowSupplies(false)).image;
+        stockTab=ui.Command(ui.Bag,"Bag/Supplies",531,333,336,false,()=>ShowSupplies(true)).image;
+        supplies=ui.Stretch(ui.Bag,"Supplies");
+        stock=new SupplyRow(ui,supplies,_marketList);
+        ui.Caption(supplies,"Bag/Use",0,-369,1472,66,32,CryptUI.Muted);
+        loot=ui.Stretch(ui.Bag,"Loot");
+        BuildLoot();
+        ShowSupplies(false);
         G.Inventory.ItemsUpdated.AddListener(RefreshItems);
         G.Inventory.SafeItemsUpdated.AddListener(RefreshItems);
         G.Inventory.ConsumablesUpdated.AddListener(UpdateConsumables);
@@ -102,14 +91,65 @@ public class InventoryUI : ManagedBehaviour
         RefreshBag();
     }
 
+    void ShowSupplies(bool show)
+    {
+        loot.gameObject.SetActive(!show);
+        supplies.gameObject.SetActive(show);
+        lootTab.sprite=ui.Art.Frame(168,39,show ? "slate" : "crimson");
+        stockTab.sprite=ui.Art.Frame(168,39,show ? "crimson" : "slate");
+        lootTab.GetComponentInChildren<Text>().color=CryptArt.Tint(show ? CryptUI.Gold : CryptUI.Ivory);
+        stockTab.GetComponentInChildren<Text>().color=CryptArt.Tint(show ? CryptUI.Ivory : CryptUI.Gold);
+    }
+
+    public void OpenBag()
+    {
+        ShowSupplies(false);
+        RefreshBag();
+    }
+
+    void BuildLoot()
+    {
+        ui.Pic(loot,ui.Art.Symbol("bag"),-782,231,52,52);
+        ui.Caption(loot,"Pack",-540,230,410,58,40,CryptUI.Ivory,TextAnchor.MiddleLeft);
+        ui.Pic(loot,ui.Art.Symbol("coin"),137,232,38,38);
+        worth=ui.Label(loot,"",218,230,108,44,30,CryptUI.Gold,TextAnchor.MiddleLeft,true);
+        ui.Pic(loot,ui.Art.Symbol("lock"),343,231,46,46);
+        ui.Caption(loot,"SecureBag",518,230,280,56,38,CryptUI.Gold,TextAnchor.MiddleLeft);
+        capacity=ui.Label(loot,"",748,230,124,48,28,CryptUI.Ivory,TextAnchor.MiddleRight,true);
+        var spine=ui.Pic(loot,ui.Art.Rule(290),287,-35,580,26);
+        spine.transform.localRotation=Quaternion.Euler(0,0,90);
+
+        var view=ui.Node(loot,"Pack viewport",-277,-68,GridWidth,GridHeight);
+        view.gameObject.AddComponent<RectMask2D>();
+        view.gameObject.AddComponent<Image>().color=Color.clear;
+        content=ui.Node(view,"Relics",0,0,GridWidth,GridHeight);
+        content.pivot=content.anchorMin=content.anchorMax=new Vector2(.5f,1);
+        scroll=view.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport=view;
+        scroll.content=content;
+        scroll.horizontal=false;
+        scroll.scrollSensitivity=90;
+        scroll.movementType=ScrollRect.MovementType.Clamped;
+
+        for(int i=0;i<G.Inventory.SafeBagCapacity;i++)
+            safe.Add(CreateCell(loot,564,107-175*i,true));
+        description=ui.Label(loot,"",0,-366,1570,66,39);
+        description.name="Relic description";
+        hint=ui.Label(loot,"",-422,-413,788,42,28,CryptUI.Muted);
+        ui.Caption(loot,"Bag/Protected",414,-413,786,42,28,CryptUI.Gold);
+    }
+
     Cell CreateCell(Transform parent,int x,int y,bool secured)
     {
-        int width=secured ? 392 : 142;
-        var back=ui.Pic(parent,ui.Art.Frame(width/2,71,secured ? "safe" : "slot"),x,y,width,142,
-            secured ? "Secured relic" : "Relic");
+        int width=secured ? 492 : StepX-Gap,height=secured ? 160 : StepY-Gap;
+        var c=new Cell {
+            normal=ui.Art.Frame(width/2,height/2,secured ? "safe" : "slot"),
+            selected=ui.Art.Frame(width/2,height/2,"crimson")
+        };
+        var back=ui.Pic(parent,c.normal,x,y,width,height,secured ? "Secured relic" : "Relic");
         if(!secured)
             back.rectTransform.anchorMin=back.rectTransform.anchorMax=new Vector2(.5f,1);
-        var c=new Cell();
+        back.gameObject.AddComponent<CardPreview>().show=()=>{ if(c.item) Inspect(c); };
         c.button=ui.Clickable(back,()=>
         {
             if(!c.item) return;
@@ -117,17 +157,35 @@ public class InventoryUI : ManagedBehaviour
             else G.Inventory.TryMoveToSafe(c.item);
         });
         var row=back.transform;
-        c.empty=ui.Pic(row,ui.Art.Symbol(secured ? "lock" : "empty"),0,0,46,46);
+        c.empty=ui.Pic(row,ui.Art.Symbol(secured ? "lock" : "empty"),0,0,58,58);
         c.empty.color=CryptArt.Tint(0xffffff,secured ? (byte)74 : (byte)95);
-        int size=secured ? 106 : 64;
-        c.icon=ui.Pic(row,null,secured ? -125 : 0,secured ? 0 : 14,size,size);
+        int cx=secured ? -147 : 0,cy=secured ? 0 : 26;
+        c.setting=ui.Pic(row,ui.Art.RelicSetting(secured),cx,cy,
+            secured ? 164 : 208,secured ? 154 : 194);
+        int size=secured ? 128 : 154;
+        c.icon=ui.Pic(row,null,cx,cy,size,size,"Icon");
         c.icon.preserveAspect=true;
-        c.title=ui.Label(row,"",secured ? 58 : 0,secured ? 19 : -39,secured ? 235 : 122,
-            secured ? 68 : 42,secured ? 26 : 20,CryptUI.Ivory,secured ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
-        c.coin=ui.Pic(row,ui.Art.Symbol("coin"),secured ? -45 : -47,secured ? -32 : 50,22,22);
-        c.price=ui.Label(row,"",secured ? 23 : -8,secured ? -32 : 50,secured ? 100 : 51,30,
-            secured ? 22 : 17,CryptUI.Gold,TextAnchor.MiddleLeft,true);
+        c.title=ui.Label(row,"",secured ? 80 : 0,secured ? 22 : -82,secured ? 284 : 228,
+            secured ? 80 : 54,secured ? 34 : 29,CryptUI.Ivory,secured ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+        c.title.lineSpacing=.9f;
+        int coin=secured ? 36 : 28;
+        c.coin=ui.Pic(row,ui.Art.Symbol("coin"),secured ? -43 : 66,secured ? -34 : 97,coin,coin);
+        c.price=ui.Label(row,"",secured ? 39 : 99,secured ? -34 : 97,secured ? 109 : 34,36,
+            secured ? 27 : 21,CryptUI.Gold,TextAnchor.MiddleLeft,true);
         return c;
+    }
+
+    void Inspect(Cell cell)
+    {
+        if(inspected!=null) inspected.button.image.sprite=inspected.normal;
+        inspected=cell;
+        if(inspected==null)
+        {
+            description.text=ui.Tr(G.Inventory.Items.Count+G.Inventory.SafeItems.Count==0 ? "Bag/Empty" : "Bag/Inspect");
+            return;
+        }
+        cell.button.image.sprite=cell.selected;
+        description.text=ui.Tr("Lore/"+cell.item.Data.Name);
     }
 
     void Fill(Cell c,CollectableItem item)
@@ -135,7 +193,7 @@ public class InventoryUI : ManagedBehaviour
         c.item=item;
         c.empty.enabled=!item;
         c.button.interactable=item;
-        c.icon.enabled=c.coin.enabled=item;
+        c.setting.enabled=c.icon.enabled=c.coin.enabled=item;
         c.title.enabled=c.price.enabled=item;
         if(!item) return;
         var data=item.Data;
@@ -155,10 +213,11 @@ public class InventoryUI : ManagedBehaviour
         while(main.Count<count)
         {
             int i=main.Count;
-            main.Add(CreateCell(content,Step*(i%Columns-2),-74-Step*(i/Columns),false));
+            int x=StepX*(2*(i%Columns)+1-Columns)/2;
+            main.Add(CreateCell(content,x,-(StepY-Gap)/2-StepY*(i/Columns),false));
         }
-        content.sizeDelta=new Vector2(768,rows*Step-6);
-        content.anchoredPosition=new Vector2(0,Mathf.Clamp(content.anchoredPosition.y,0,(rows-Rows)*Step));
+        content.sizeDelta=new Vector2(GridWidth,rows*StepY-Gap);
+        content.anchoredPosition=new Vector2(0,Mathf.Clamp(content.anchoredPosition.y,0,(rows-Rows)*StepY));
         scroll.vertical=rows>Rows;
         for(int i=0;i<main.Count;i++)
         {
@@ -169,6 +228,7 @@ public class InventoryUI : ManagedBehaviour
         // The coin total is the value of the backpack section only.
         worth.text=items.Where(item=>item).Sum(item=>item.Data.Price).ToString();
         capacity.text=secure.Count+" / "+safe.Count;
+        Inspect(inspected!=null && inspected.item ? inspected : null);
         RestoreHint();
     }
 
@@ -232,6 +292,7 @@ public class InventoryUI : ManagedBehaviour
 
     public void UpdateConsumables(MarketItemData item,int amount)
     {
+        stock.SetAmount(item,amount);
         if(counters.TryGetValue(item,out var counter))
         {
             counter.text=amount.ToString();

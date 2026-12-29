@@ -6,34 +6,69 @@ using UnityEngine.UI;
 public class MarketUI : MonoBehaviour
 {
     [SerializeField] MarketItemsList _marketItems;
-    readonly List<(MarketItemData item,Button buy,Text price,Text stock)> offers=new();
+    sealed class Offer
+    {
+        public MarketItemData item;
+        public Button buy;
+        public Text action,price;
+    }
+
+    readonly List<Offer> offers=new();
     Text balance;
+    SupplyRow cards;
+    RectTransform supplies, upgrades;
+    Image stockTab, upgradeTab;
+    UpgradeShelf shelf;
+    CryptUI screen;
     public RectTransform Panel { get; private set; }
 
-    public void Build(CryptUI ui,Transform parent,UnityAction ready)
+    public void Build(CryptUI ui,Transform parent,UnityAction close,UnityAction collection)
     {
-        Panel=ui.Panel(parent,"Crypt/Shop",1280,926);
+        screen=ui;
+        Panel=ui.Panel(parent,"Crypt/Shop",1760,956);
         Panel.gameObject.SetActive(false);
-        int y=195;
-        foreach(var item in _marketItems.Values)
-        {
-            var row=ui.Pic(Panel,ui.Art.Frame(562,41),0,y,1124,82,item.Name);
-            var button=ui.Clickable(row,()=>Buy(item));
-            ui.Pic(row.transform,item.Icon,-496,0,66,66).preserveAspect=true;
-            string key="Crypt/"+item.ConsumableType;
-            ui.Caption(row.transform,key,-304,0,268,60,29,CryptUI.Ivory,TextAnchor.MiddleLeft);
-            ui.Caption(row.transform,key+"/Use",35,0,390,64,24,CryptUI.Muted,TextAnchor.MiddleLeft);
-            var stock=ui.Label(row.transform,"",298,0,100,48,23,CryptUI.Ivory,TextAnchor.MiddleCenter,true);
-            var cost=ui.Pic(row.transform,ui.Art.Frame(77,29,"safe"),440,0,154,58);
-            ui.Pic(cost.transform,ui.Art.Symbol("coin"),-43,0,32,32);
-            var price=ui.Label(cost.transform,item.Price.ToString(),21,0,77,40,24,CryptUI.Gold,TextAnchor.MiddleCenter,true);
-            offers.Add((item,button,price,stock));
-            y-=92;
-        }
-        ui.Caption(Panel,"Crypt/Buy",-281,-256,556,48,26,CryptUI.Muted,TextAnchor.MiddleLeft);
-        ui.Pic(Panel,ui.Art.Symbol("coin"),361,-256,40,40);
-        balance=ui.Label(Panel,"",477,-256,166,54,33,CryptUI.Gold,TextAnchor.MiddleLeft,true);
-        ui.Command(Panel,"Crypt/Enter",0,-349,590,true,ready);
+
+        var purse=ui.Pic(Panel,ui.Art.Frame(117,39,"safe"),645,336,234,78,"Wallet");
+        ui.Pic(purse.transform,ui.Art.Symbol("coin"),-68,0,52,52);
+        balance=ui.Label(purse.transform,"",28,0,134,54,39,CryptUI.Gold,TextAnchor.MiddleCenter,true);
+
+        supplies=ui.Stretch(Panel,"Supplies");
+        upgrades=ui.Stretch(Panel,"Permanent upgrades");
+        stockTab=ui.Command(Panel,"Bag/Supplies",-680,336,218,false,()=>SelectTab(false)).image;
+        upgradeTab=ui.Command(Panel,"Upgrade/Tabs",-425,336,266,false,()=>SelectTab(true)).image;
+        cards=new SupplyRow(ui,supplies,_marketItems,(root,item)=>BuildPurchase(ui,root,item));
+        shelf=new UpgradeShelf(ui,upgrades,Refresh);
+        SelectTab(false);
+        G.LocalizationManager.OnLanguageChanged+=RefreshLanguage;
+        ui.Command(Panel,"Crypt/Collection",-268,-375,510,false,collection);
+        ui.Command(Panel,"Surface/Leave",268,-375,510,true,close);
+    }
+
+    void OnDestroy()
+    {
+        if(G.LocalizationManager) G.LocalizationManager.OnLanguageChanged-=RefreshLanguage;
+    }
+
+    void RefreshLanguage(string language) => Refresh();
+
+    void SelectTab(bool permanent)
+    {
+        supplies.gameObject.SetActive(!permanent);
+        upgrades.gameObject.SetActive(permanent);
+        stockTab.sprite=screen.Art.Frame(109,39,permanent ? "slate" : "crimson");
+        upgradeTab.sprite=screen.Art.Frame(133,39,permanent ? "crimson" : "slate");
+        if(permanent) Refresh();
+    }
+
+    void BuildPurchase(CryptUI ui,Transform root,MarketItemData item)
+    {
+        var cost=ui.Pic(root,ui.Art.Frame(127,39,"safe"),0,-166,254,78,item.Name);
+        var button=ui.Clickable(cost,()=>Buy(item));
+        var action=ui.Caption(cost.transform,"Crypt/Buy",-54,0,112,56,32);
+        ui.Pic(cost.transform,ui.Art.Symbol("coin"),26,0,36,36);
+        var price=ui.Label(cost.transform,item.Price.ToString(),79,0,65,46,30,
+            CryptUI.Gold,TextAnchor.MiddleCenter,true);
+        offers.Add(new Offer {item=item,buy=button,action=action,price=price});
     }
 
     void Buy(MarketItemData item)
@@ -47,12 +82,14 @@ public class MarketUI : MonoBehaviour
     {
         int coins=G.Currency.Coins;
         balance.text=coins.ToString();
+        if(upgrades.gameObject.activeSelf) shelf.Refresh(coins);
         foreach(var offer in offers)
         {
             bool available=offer.item.Price<=coins;
             offer.buy.interactable=available;
+            offer.action.color=CryptArt.Tint(available ? CryptUI.Ivory : CryptUI.Muted);
             offer.price.color=CryptArt.Tint(available ? CryptUI.Gold : 0xff8797);
-            offer.stock.text="x "+G.Inventory.Consumables[offer.item];
+            cards.SetAmount(offer.item,G.Inventory.Consumables[offer.item]);
         }
     }
 }

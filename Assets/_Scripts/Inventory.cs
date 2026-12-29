@@ -205,10 +205,11 @@ public class Inventory : MonoBehaviour
 
     public void TryUse(MarketItemData item)
     {
-        if (G.CanPlay && RemoveConsumable(item))
-        {
-            ItemUsed?.Invoke(item);
-        }
+        if (!item || !G.CanPlay || G.Game.IsSurface) return;
+        var stats = G.PlayerStatManager;
+        if (item.ConsumableType == ConsumableType.HealPotion && stats.HP >= stats.MaxHP) return;
+        if (item.ConsumableType == ConsumableType.FearPotion && stats.Fear <= 0) return;
+        if (RemoveConsumable(item)) ItemUsed?.Invoke(item);
     }
 
     public void SetCollected(List<CollectableItemData> itemsData)

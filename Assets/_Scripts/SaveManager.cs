@@ -4,11 +4,14 @@ using UnityEngine;
 
 public class SaveManager : MonoBehaviour
 {
+    internal PermanentUpgrades Upgrades { get; private set; }
+
     private void Awake()
     {
         if (G.SaveManager == null)
         {
             G.SaveManager = this;
+            Upgrades = new PermanentUpgrades();
             DontDestroyOnLoad(this);
         }
         else

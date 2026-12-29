@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Owns the three screens between runs. Only the GameEnd event pays out the loot.
+// The market can only be opened at the counter. Results never grant a second payout.
 public class ResultUI : MonoBehaviour
 {
     const int PageSize=9;
@@ -13,7 +12,8 @@ public class ResultUI : MonoBehaviour
     MarketUI market;
     Text pageNumber, total, outcome;
     Button previous, next;
-    List<KeyValuePair<CollectableItemData,int>> loot;
+    Button descend, home, album;
+    IReadOnlyList<KeyValuePair<CollectableItemData,int>> loot;
     int page;
 
     public void Build(CryptUI screen)
@@ -42,10 +42,12 @@ public class ResultUI : MonoBehaviour
         previous=PageButton(-106,"<",-1);
         next=PageButton(106,">",1);
         pageNumber=ui.Label(pager,"",0,0,124,48,24,CryptUI.Ivory,TextAnchor.MiddleCenter,true);
-        ui.Command(results,"Crypt/Collection",-268,-303,510,false,()=>Show(collection.Panel));
-        ui.Command(results,"Crypt/Shop",268,-303,510,true,OpenShop);
-        collection.Build(ui,shade,()=>Show(results),OpenShop);
-        market.Build(ui,shade,NextGame);
+        results.gameObject.SetActive(false);
+        album=ui.Command(results,"Crypt/Collection",-374,-303,352,false,()=>Show(collection.Panel));
+        home=ui.Command(results,"Surface/Return",0,-303,370,true,()=>LeaveResults(false));
+        descend=ui.Command(results,"Surface/Descend",374,-303,352,true,()=>LeaveResults(true));
+        collection.Build(ui,shade,Back);
+        market.Build(ui,shade,CloseShop,()=>Show(collection.Panel));
     }
 
     Button PageButton(int x,string text,int change)
@@ -62,26 +64,55 @@ public class ResultUI : MonoBehaviour
         current.gameObject.SetActive(true);
     }
 
-    void OpenShop()
+    public void OpenShop()
     {
+        if (!G.Game.IsSurface || !G.CanPlay) return;
+        G.IsPaused=true;
+        G.Control.CursorActive=true;
+        ui.Hud.gameObject.SetActive(false);
+        if(!shade) CreatePanels();
+        shade.gameObject.SetActive(true);
+        collection.Refresh();
         market.Refresh();
         Show(market.Panel);
     }
 
-    void NextGame()
+    void LateUpdate()
+    {
+        if (!shade || !shade.gameObject.activeSelf) return;
+        if (!G.Input.Menu.triggered && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (current==collection.Panel) Back();
+        else if (current==market.Panel) CloseShop();
+    }
+
+    void Back() => Show(G.Game.IsSurface ? market.Panel : results);
+
+    void CloseShop()
     {
         shade.gameObject.SetActive(false);
-        G.Game.OnGameStart();
+        ui.Hud.gameObject.SetActive(true);
+        G.IsPaused=false;
+        G.Control.CursorActive=false;
+    }
+
+    void LeaveResults(bool deeper)
+    {
+        shade.gameObject.SetActive(false);
+        if(deeper) G.Game.Descend();
+        else G.Game.ReturnToShop();
     }
 
     public void OnGameEnd(bool win)
     {
+        if(!win) return;
         if(!shade) CreatePanels();
-        loot=G.Inventory.GetResultItems(win);
-        int value=loot.Sum(pair=>pair.Key.Price*pair.Value);
-        G.Currency.AddCurrency(value);
-        total.text="+"+value;
-        outcome.text=ui.Tr(win ? "Crypt/Win" : "Crypt/Loss");
+        loot=G.Game.Recovered;
+        total.text="+"+G.Game.Reward;
+        outcome.text=ui.Tr("Crypt/Win");
+        bool more=G.Game.Floor<3;
+        descend.gameObject.SetActive(more);
+        album.GetComponent<RectTransform>().anchoredPosition=new Vector2(more ? -374 : -196,-303);
+        home.GetComponent<RectTransform>().anchoredPosition=new Vector2(more ? 0 : 196,-303);
         collection.Refresh();
         shade.gameObject.SetActive(true);
         Show(results);

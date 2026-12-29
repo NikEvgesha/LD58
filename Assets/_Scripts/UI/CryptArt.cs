@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Pixel art for the crypt at half reference resolution. All slots of a given kind share a sprite.
-internal sealed class CryptArt : IDisposable
+internal sealed partial class CryptArt : IDisposable
 {
     const int Ink=0x090913, Deep=0x241822, Dark=0x5b3931, Bronze=0x96623d, Gold=0xd59c53,
         Light=0xffda8b, Shine=0xffefbf, Iron=0x343346, Steel=0x575369;

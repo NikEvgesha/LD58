@@ -42,7 +42,7 @@ public sealed class CryptUI : MonoBehaviour
         shade=Stretch(transform,"Backdrop");
         var veil=shade.gameObject.AddComponent<Image>();
         veil.color=CryptArt.Tint(0x070510,183);
-        Bag=Panel(shade,"Inventory",1376,860,Close);
+        Bag=Panel(shade,"Inventory",1760,956,Close);
         Menu=Panel(shade,"Menu",806,718,Close);
         inventory.Build(this);
         settings.Build(this);
@@ -144,7 +144,6 @@ public sealed class CryptUI : MonoBehaviour
     public void Close() => Show(null);
     void OnGameStart()
     {
-        foreach(var bar in G.PlayerStatManager.GetComponentsInChildren<ValueBar>()) bar.SnapToTarget();
         Hud.gameObject.SetActive(true);
     }
     void OnGameEnd(bool win)
@@ -168,7 +167,7 @@ public sealed class CryptUI : MonoBehaviour
         if(current)
         {
             current.gameObject.SetActive(true);
-            if(current==Bag) inventory.RefreshBag();
+            if(current==Bag) inventory.OpenBag();
         }
         G.Control.CursorActive=current || G.IsPaused;
         var events=UnityEngine.EventSystems.EventSystem.current;

@@ -8,12 +8,13 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
-[DefaultExecutionOrder(30000)]
-public sealed class LD58GameAudit : MonoBehaviour
+[DefaultExecutionOrder(70)]
+public sealed partial class LD58GameAudit : MonoBehaviour
 {
     static bool reload;
     static int runtimeErrors;
     static Keyboard testKeyboard;
+    static Mouse testMouse;
     int failures, checks;
     float start;
     CharacterController player;
@@ -27,6 +28,7 @@ public sealed class LD58GameAudit : MonoBehaviour
     void LateUpdate()
     {
         if (aim) Camera.main.transform.LookAt(aim.bounds.center);
+        else if (lookAt.HasValue) Camera.main.transform.LookAt(lookAt.Value);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -38,12 +40,15 @@ public sealed class LD58GameAudit : MonoBehaviour
         if (!reload) PlayerPrefs.DeleteAll(); // Dedicated throwaway test product only.
         UnityEngine.Random.InitState(5837);
         Application.runInBackground = true;
+        // Hidden windows have no vsync. Keep input and traversal at playable frame rates.
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
         // The dedicated audit player may lose focus while it is sending key events.
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         foreach (var device in InputSystem.devices.ToArray())
             if (device is Keyboard || device is Mouse) InputSystem.DisableDevice(device);
         testKeyboard = InputSystem.AddDevice<Keyboard>();
-        InputSystem.AddDevice<Mouse>();
+        testMouse=InputSystem.AddDevice<Mouse>();
         AudioListener.volume = 0;
         var go = new GameObject("Game audit");
         DontDestroyOnLoad(go);
@@ -87,16 +92,22 @@ public sealed class LD58GameAudit : MonoBehaviour
         yield return null;
     }
 
+    static IEnumerator MouseClick(Transform target,bool hoverOnly=false)
+    {
+        var state=new MouseState { position=RectTransformUtility.WorldToScreenPoint(null,target.position) };
+        InputSystem.QueueStateEvent(testMouse,state);
+        yield return new WaitForSecondsRealtime(.12f);
+        if(hoverOnly) yield break;
+        InputSystem.QueueStateEvent(testMouse,state.WithButton(MouseButton.Left));
+        yield return new WaitForSecondsRealtime(.12f);
+        InputSystem.QueueStateEvent(testMouse,state.WithButton(MouseButton.Left,false));
+        yield return new WaitForSecondsRealtime(.12f);
+    }
+
     void Click(Transform root, string name)
     {
         var button = root.GetComponentsInChildren<Button>().First(b => b.name == name && b.interactable);
         button.onClick.Invoke();
-    }
-
-    void Resume()
-    {
-        Click(lobby, "Crypt/Shop");
-        Click(lobby, "Crypt/Enter");
     }
 
     MarketItemData Good(ConsumableType kind) => bag.Consumables.Keys.Single(o => o.ConsumableType == kind);
@@ -113,6 +124,29 @@ public sealed class LD58GameAudit : MonoBehaviour
         ui = FindFirstObjectByType<CryptUI>();
         lobby = FindFirstObjectByType<ResultUI>().transform;
         Check(player && ui && lobby && dungeon && bag.IsReady, "gameplay initialized");
+        Check(G.Game.IsSurface && !G.IsPaused && dungeon.Plan == null, "start in the courtyard");
+        var args = Environment.GetCommandLineArgs();
+        if (args.Contains("-upgrades"))
+        {
+            yield return UpgradeAudit();
+            Finish();
+            yield break;
+        }
+        if (args.Contains("-surface"))
+        {
+            yield return SurfaceAudit();
+            Finish();
+            yield break;
+        }
+        G.Game.EnterCave();
+        yield return new WaitForSecondsRealtime(.3f);
+        Check(!G.Game.IsSurface && dungeon.Plan?.Floor == 1 && G.CanPlay, "cave starts on the first floor");
+        if (args.Contains("-scales"))
+        {
+            yield return ScalesTest();
+            Finish();
+            yield break;
+        }
         if (reload)
         {
             Check(Math.Abs(G.SoundManager.SoundVolume - .29f)<.001f && Math.Abs(G.SoundManager.MusicVolume - .74f)<.001f, "mixer after relaunch");
@@ -137,6 +171,9 @@ public sealed class LD58GameAudit : MonoBehaviour
             yield break;
         }
         Check(stats.Refuge && stats.Fear == 0 && stats.HP == 100, "spawn fire");
+        var effects=G.EffectsControllerTimedUI;
+        Check(new[]{effects.overlayDark,effects.overlayRed,effects.overlayFrost,effects.overlayVignette}
+            .All(layer=>layer && !layer.blocksRaycasts),"damage effects cannot intercept inventory clicks");
         Vector3 spawn = player.transform.position;
         yield return Keypress(Key.W,.27f);
         Check((player.transform.position-spawn).magnitude > .25f, "keyboard movement");
@@ -192,12 +229,33 @@ public sealed class LD58GameAudit : MonoBehaviour
         var drops=Field<List<Reward>>(chest, "_rewards");
         Check(drops.Count>0 && drops.All(r=>r.item && r.item.Data.Price>pick.Price),
             "all chest rewards beat the picklock price");
+        var spiritPrices=Field<GameObject[]>(dungeon, "_guardians")
+            .Select(g=>Field<CollectableItem>(g.GetComponent<EnemyAuraTrap>(), "_item").Data.Price)
+            .ToArray();
+        Check(spiritPrices.Length>0 && spiritPrices.All(price=>price>trap.Price),
+            "each spirit pays for its trap");
+        Check(spiritPrices.All(price=>5*(price-trap.Price)<trap.Price),
+            "five catches cannot fund a sixth trap from profit alone");
+        var relics=Field<GameObject[]>(dungeon,"_treasures").Select(x=>x.GetComponent<CollectableItem>())
+            .Concat(Field<GameObject[]>(dungeon,"_guardians")
+                .Select(g=>Field<CollectableItem>(g.GetComponent<EnemyAuraTrap>(),"_item")));
+        var translations=G.LocalizationManager.LocalizationData;
+        Check(relics.All(r=>translations.Languages.All(lang=>{
+            var key="Lore/"+r.Data.Name;
+            var text=translations.GetTranslation(key,lang);
+            return text!=key && !string.IsNullOrWhiteSpace(text);
+        })),"loot descriptions in all languages");
         foreach(var good in bag.Consumables.Keys.ToArray())
         {
             bag.AddConsumable(good);
             bag.AddConsumable(good);
         }
         yield return Keypress(Key.B);
+        yield return MouseClick(ui.Bag.GetComponentsInChildren<Button>().Single(b=>b.name=="Bag/Supplies").transform);
+        var stock=ui.Bag.GetComponentsInChildren<RectTransform>().Single(t=>t.name=="Crypt/Teleport card");
+        yield return MouseClick(stock.Find("Icon"),true);
+        Check(ui.Bag.GetComponentsInChildren<Text>().Any(t=>t.name=="Crypt/Teleport/Use" &&
+            t.text==ui.Tr(t.name)) && bag.Consumables[portal]==2,"inspect portal stone without using it");
         yield return Keypress(Key.Digit3);
         Check(!G.IsPaused && bag.Consumables[portal]==2,"inventory blocks quick use");
         yield return Keypress(Key.B);
@@ -227,14 +285,19 @@ public sealed class LD58GameAudit : MonoBehaviour
         Move(ghost.transform.position-inward*1.5f);
         aim=ghost.GetComponent<BoxCollider>();
         yield return new WaitForSeconds(.3f);
-        Check(ghost.GetComponentInChildren<InteractionPanel>() && G.EffectsControllerTimedUI.frost.target>0,
-            "gaze and ghost prompt at cemetery");
+        Check(!ghost.CanCapture && G.EffectsControllerTimedUI.frost.target==0,
+            "ordinary gaze does not add fear or offer free capture");
+        Focus(true);
+        yield return new WaitForSeconds(2.32f);
+        Focus(false);
+        Check(ghost.Stunned && ghost.CanCapture, "focus opens capture at cemetery");
         ghost._Watching();
         ghost._Watching();
         stats.Fear=47;
         bag.TryUse(brave);
         Check(stats.Fear==0,"courage at ghost, fear="+stats.Fear);
         var initialLoot=FindObjectsByType<CollectableItem>(FindObjectsSortMode.None);
+        var expectedSpirit=Field<CollectableItem>(ghost, "_item").Data;
         yield return Keypress(Key.E,.45f);
         aim=null;
         Check(bag.Consumables[trap]==1 && G.EffectsControllerTimedUI.frost.target==0,"catch ghost with E");
@@ -247,8 +310,8 @@ public sealed class LD58GameAudit : MonoBehaviour
         var spiritDrops=FindObjectsByType<CollectableItem>(FindObjectsSortMode.None)
             .Except(initialLoot).ToArray();
         Check(spiritDrops.Length==1 && spiritDrops[0].transform.IsChildOf(dungeon.transform),"one spirit on current floor");
-        Check(spiritDrops.Length==1 && spiritDrops[0].Data.Price>trap.Price &&
-            spiritDrops[0].Data.Price<2*trap.Price, "one catch covers a trap, under two");
+        Check(spiritDrops.Length==1 && spiritDrops[0].Data.Name==expectedSpirit.Name &&
+            spiritDrops[0].Data.Price==expectedSpirit.Price, "captured spirit matches the configured reward");
         var second=FindObjectsByType<Chest>(FindObjectsSortMode.None).First(c=>c!=chest);
         second.Open();
         var another=second.GetComponentInChildren<CollectableItem>();
@@ -261,24 +324,37 @@ public sealed class LD58GameAudit : MonoBehaviour
         newItems[0]._Collect();
         bag.MoveToMain(bag.Items[0]);
         Check(bag.AllItems.Count==6,"no duplicate pickup or invalid transfer");
-        bag.TryMoveToSafe(bag.Items[0]);
-        Check(bag.SafeItems.Count==3 && bag.Items.Count==3,"full bag");
-        bag.MoveToMain(bag.SafeItems[0]);
-        bag.TryMoveToSafe(bag.Items[0]);
-        Check(bag.SafeItems.Count==3 && bag.Items.Count==3,"swap items");
+        yield return Keypress(Key.B);
+        Transform Slot(string name)=>ui.Bag.GetComponentsInChildren<Button>().First(b=>b.interactable && b.name==name).transform;
+        var info=ui.Bag.GetComponentsInChildren<Text>().Single(t=>t.name=="Relic description");
+        var held=bag.SafeItems[0];
+        var loose=bag.Items[0];
+        yield return MouseClick(Slot("Relic"),true);
+        Check(info.text==ui.Tr("Lore/"+loose.Data.Name) && bag.Items.Contains(loose),"inspect backpack");
+        yield return MouseClick(Slot("Relic"));
+        Check(bag.SafeItems.Count==3 && bag.Items.Count==3 &&
+            ui.Bag.GetComponentsInChildren<Text>().Any(t=>t.text==ui.Tr("FullBag")),"full bag");
+        yield return MouseClick(Slot("Secured relic"),true);
+        Check(info.text==ui.Tr("Lore/"+held.Data.Name) && bag.SafeItems.Contains(held),"inspect secured item");
+        yield return MouseClick(Slot("Secured relic"));
+        yield return MouseClick(Slot("Relic"));
+        Check(bag.SafeItems.Count==3 && bag.Items.Count==3 && bag.SafeItems.Contains(loose) && bag.Items.Contains(held),
+            "swap items");
+        yield return Keypress(Key.Escape);
         int gold=G.Currency.Coins;
         int expected=bag.SafeItems.Sum(item=>item.Data.Price);
         var watcher=FindObjectsByType<EnemyAuraTrap>(FindObjectsSortMode.None).First(g=>g!=ghost);
         watcher._Watching();
         stats.Damage(100);
         yield return null;
-        Check(G.IsPaused && dungeon.Plan.Floor==1 && G.Currency.Coins==gold+expected,"defeat pays only safe items");
+        Check(G.Game.IsSurface && G.CanPlay && dungeon.Plan==null,"defeat returns to the courtyard");
+        Check(G.Currency.Coins==gold+expected,"defeat pays only safe items");
         Check(!spiritDrops.Any(item=>item),"no orphan ghost rewards after defeat, old="+spiritDrops.Count(item=>item));
         G.Game.OnGameEnd(true);
         Check(G.Currency.Coins==gold+expected,"no duplicate reward");
-        Resume();
+        G.Game.EnterCave();
         yield return new WaitForSecondsRealtime(.3f);
-        Check(stats.HP==100 && stats.Fear==0 && bag.AllItems.Count==0,"fresh run");
+        Check(dungeon.Plan?.Floor==1 && stats.HP==100 && stats.Fear==0 && bag.AllItems.Count==0,"fresh run");
         Check(stats.GetComponentsInChildren<ValueBar>().All(b=>b.Value==(b.HighIsDanger ? stats.Fear : stats.HP)),"HUD reset");
         Check(G.EffectsControllerTimedUI.frost.target==0 && G.EffectsControllerTimedUI.red.current==0,"clean overlays on restart");
         yield return CheckSpikes();
@@ -300,17 +376,44 @@ public sealed class LD58GameAudit : MonoBehaviour
         expected=bag.AllItems.Sum(item=>item.Data.Price);
         gold=G.Currency.Coins;
         yield return Keypress(Key.Digit3);
-        Check(G.IsPaused && dungeon.Plan.Floor==2 && G.Currency.Coins==gold+expected,"portal stone and full reward");
+        Check(G.IsPaused && dungeon.Plan?.Floor==1 && G.Currency.Coins==gold+expected,"portal stone and full reward");
         Click(lobby,"Crypt/Collection");
-        Click(lobby,"Crypt/Shop");
+        Click(lobby,"Surface/Back");
+        Click(lobby,"Surface/Return");
+        yield return new WaitForSecondsRealtime(.3f);
+        Check(G.Game.IsSurface && G.CanPlay && dungeon.Plan==null && G.Currency.Coins==gold+expected,
+            "return from the first floor without a second payout");
+        Move(SurfaceYard.Front-SurfaceYard.Inward*1.7f);
+        player.transform.rotation=Quaternion.LookRotation(SurfaceYard.Inward);
+        yield return null;
+        yield return Keypress(Key.E);
+        var shop=lobby.GetComponent<MarketUI>().Panel;
+        Check(G.IsPaused && shop && shop.gameObject.activeInHierarchy,"E opens the shop at the counter");
+        Click(lobby,"Crypt/Collection");
+        Click(lobby,"Surface/Back");
+        Check(shop.gameObject.activeInHierarchy,"collection returns to the shop");
         int keys=bag.Consumables[pick];
         int balance=G.Currency.Coins;
-        Click(lobby,pick.Name);
+        yield return null;
+        foreach(var pair in bag.Consumables.ToArray())
+        {
+            string name="Crypt/"+pair.Key.ConsumableType;
+            var card=shop.GetComponentsInChildren<RectTransform>().Single(t=>t.name==name+" card");
+            yield return MouseClick(card.Find("Icon"));
+            var help=shop.GetComponentsInChildren<Text>().Where(t=>t.name.EndsWith("/Use")).ToArray();
+            Check(help.Length==1 && help[0].name==name+"/Use" && help[0].text==ui.Tr(name+"/Use") &&
+                G.Currency.Coins==balance && bag.Consumables[pair.Key]==pair.Value,"free preview "+pair.Key.Name);
+        }
+        yield return MouseClick(shop.GetComponentsInChildren<Button>().Single(b=>b.name==pick.Name).transform);
         Check(G.Currency.Coins==balance-pick.Price && bag.Consumables[pick]==keys+1,"shop purchase");
         Check(!G.Currency.RemoveCurrency(G.Currency.Coins+1) && G.Currency.Coins==balance-pick.Price,
             "overspending blocked");
-        Click(lobby,"Crypt/Enter");
+        Click(lobby,"Surface/Leave");
+        yield return null;
+        Check(G.Game.IsSurface && G.CanPlay && !shop.gameObject.activeInHierarchy,"leave shop in the courtyard");
+        G.Game.EnterCave();
         yield return new WaitForSecondsRealtime(.36f);
+        Check(dungeon.Plan?.Floor==1,"a new expedition starts on the first floor");
         for(int i=0;i<3;i++) yield return PortalTest();
         // Capture expected values separately so the second process can detect lost data.
         PlayerPrefs.SetInt("auditGold",G.Currency.Coins);
@@ -401,6 +504,17 @@ public sealed class LD58GameAudit : MonoBehaviour
             var p = CryptArchitecture.WingOrigin(plan,wing);
             var axis = CryptArchitecture.Axes[wing.Side];
             var side = Vector3.Cross(Vector3.up,axis);
+            if (wing.Room == CryptRoom.Treasury)
+            {
+                // The corridor now leads to a puzzle and an intentionally locked gate.
+                // ScalesTest also walks this threshold after solving the puzzle.
+                var hall = HallOfScales.Active;
+                Check(hall && !hall.Open && Physics.Raycast(p + Vector3.up - axis,axis,out var hit,2f,
+                    1,QueryTriggerInteraction.Ignore) && hit.collider.transform == hall.Gate,
+                    "treasury starts sealed on floor "+plan.Floor);
+                p -= axis * HallOfScales.Length;
+                Walk(p + axis*1.35f, axis, HallOfScales.Length-2.7f);
+            }
             Walk(p - axis*1.35f - side*(wing.Through ? 3 : 0), axis, 2.7f);
             if (!wing.Through) continue;
             Walk(p - axis*1.35f + side*3, axis, 2.7f);
@@ -433,6 +547,7 @@ public sealed class LD58GameAudit : MonoBehaviour
                 yield return WalkTo(center-incoming*1.2f+side*1.2f);
                 if (side != outgoing) yield return WalkTo(center+incoming*1.2f+side*1.2f);
                 yield return WalkTo(center+outgoing*1.4f);
+                yield return new WaitForFixedUpdate();
                 Check(stats.Refuge && stats.Fear==0,"refuge in cell "+cell);
             }
             else yield return WalkTo(center);
@@ -486,9 +601,18 @@ public sealed class LD58GameAudit : MonoBehaviour
             yield return new WaitForFixedUpdate();
         }
         yield return new WaitForSecondsRealtime(.17f);
-        Check(G.IsPaused && dungeon.Plan.Floor==plan.Floor%3+1,"gate "+plan.Floor+" to "+dungeon.Plan.Floor);
-        if(G.IsPaused) Resume();
+        Check(G.IsPaused && dungeon.Plan==plan,"gate awaits a choice on floor "+plan.Floor);
+        if(!G.IsPaused) yield break;
+        bool last = plan.Floor==3;
+        if(last)
+            Check(!lobby.GetComponentsInChildren<Button>().Any(b=>b.name=="Surface/Descend" && b.interactable),
+                "no fourth floor offered");
+        Click(lobby,last ? "Surface/Return" : "Surface/Descend");
         yield return new WaitForSecondsRealtime(.25f);
+        if(last)
+            Check(G.Game.IsSurface && G.CanPlay && dungeon.Plan==null,"last portal returns to courtyard");
+        else
+            Check(!G.Game.IsSurface && G.CanPlay && dungeon.Plan?.Floor==plan.Floor+1,"descend from floor "+plan.Floor);
     }
 
     void Finish()

@@ -28,27 +28,20 @@ public class PlayerStatAudio : ManagedBehaviour
     [Tooltip("Клип «замерзания» при резком скачке страха")]
     [SerializeField] private AudioClip _freezeClip;
 
-    [Header("Нормализация (ссылочные максимумы)")]
-    [Tooltip("Макс. HP для расчёта темпа/громкости сердца (должен совпадать с _hpMax в PlayerStatManager)")]
-    [SerializeField] private float _hpMaxRef = 100f;
-
-    [Tooltip("Лимит страха для расчёта дыхания (должен совпадать с _fearLimit в PlayerStatManager)")]
-    [SerializeField] private float _fearLimitRef = 100f;
-
     [Header("Сердцебиение (зависит от HP)")]
-    [Tooltip("X = HP/_hpMaxRef, Y = BPM")]
+    [Tooltip("X = HP/MaxHP, Y = BPM")]
     [SerializeField] private AnimationCurve _heartRateByHp = AnimationCurve.Linear(0f, 140f, 1f, 55f);
 
-    [Tooltip("X = HP/_hpMaxRef, Y = громкость 0..1")]
+    [Tooltip("X = HP/MaxHP, Y = громкость 0..1")]
     [SerializeField]
     private AnimationCurve _heartVolByHp = new AnimationCurve(
         new Keyframe(0f, 1f), new Keyframe(1f, 0.15f));
 
     [Header("Дыхание (зависит от Fear)")]
-    [Tooltip("X = Fear/_fearLimitRef, Y = BPM дыхания")]
+    [Tooltip("X = Fear/FearLimit, Y = BPM дыхания")]
     [SerializeField] private AnimationCurve _breathRateByFear = AnimationCurve.Linear(0f, 8f, 1f, 22f);
 
-    [Tooltip("X = Fear/_fearLimitRef, Y = громкость 0..1")]
+    [Tooltip("X = Fear/FearLimit, Y = громкость 0..1")]
     [SerializeField]
     private AnimationCurve _breathVolByFear = new AnimationCurve(
         new Keyframe(0f, 0.15f), new Keyframe(1f, 1f));
@@ -123,7 +116,7 @@ public class PlayerStatAudio : ManagedBehaviour
         if (!_stats || !_heartbeatSource || !_breathingSource || !G.CanPlay) return;
 
         // --- Сердцебиение (HP) ---
-        float hpRatio = Mathf.InverseLerp(0f, Mathf.Max(1f, _hpMaxRef), Mathf.Clamp(_stats.HP, 0f, _hpMaxRef));
+        float hpRatio = Mathf.InverseLerp(0f, _stats.MaxHP, _stats.HP);
         float heartBpm = Mathf.Max(1f, _heartRateByHp.Evaluate(hpRatio));
         float heartInterval = 60f / heartBpm;
 
@@ -143,7 +136,7 @@ public class PlayerStatAudio : ManagedBehaviour
         }
 
         // --- Дыхание (Fear) ---
-        float fearRatio = Mathf.InverseLerp(0f, Mathf.Max(1f, _fearLimitRef), Mathf.Clamp(_stats.Fear, 0f, _fearLimitRef));
+        float fearRatio = Mathf.InverseLerp(0f, _stats.FearLimit, _stats.Fear);
         float breathBpm = Mathf.Max(1f, _breathRateByFear.Evaluate(fearRatio));
         float breathInterval = 60f / breathBpm;
 

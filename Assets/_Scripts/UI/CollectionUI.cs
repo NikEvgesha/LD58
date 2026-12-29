@@ -18,7 +18,7 @@ public class CollectionUI : MonoBehaviour
             .Select(item=>item.Data).Where(data=>saved.Contains(data.Name)).ToList());
     }
 
-    public void Build(CryptUI ui,Transform parent,UnityAction back,UnityAction shop)
+    public void Build(CryptUI ui,Transform parent,UnityAction back)
     {
         Panel=ui.Panel(parent,"Crypt/Collection",1350,854,back);
         Panel.gameObject.SetActive(false);
@@ -39,8 +39,7 @@ public class CollectionUI : MonoBehaviour
             }
         }
         counter=ui.Label(Panel,"",0,-228,240,55,29,CryptUI.Gold,TextAnchor.MiddleCenter,true);
-        ui.Command(Panel,"Crypt/Result",-268,-312,510,false,back);
-        ui.Command(Panel,"Crypt/Shop",268,-312,510,true,shop);
+        ui.Command(Panel,"Surface/Back",0,-312,510,true,back);
     }
 
     public void Refresh()

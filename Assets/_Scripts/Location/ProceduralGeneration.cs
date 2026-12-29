@@ -4,7 +4,6 @@ using Random = System.Random;
 
 public class ProceduralGeneration : MonoBehaviour
 {
-    [SerializeField, Range(1,3)] int _firstFloor = 1;
     [SerializeField, Tooltip("0 generates a fresh layout on each visit.")] int _seed;
     [SerializeField] Shader _stoneShader;
     [SerializeField] Shader _glowShader;
@@ -21,14 +20,23 @@ public class ProceduralGeneration : MonoBehaviour
     Transform level;
     public CryptPlan Plan { get; private set; }
     public int Seed { get; private set; }
+    internal Material Stone => stone;
+    internal SurfaceYard Yard { get; private set; }
 
-    public void Init()
+    public void Init(ResultUI lobby)
     {
         stone = new Material(_stoneShader);
         glow = new Material(_glowShader);
         air = new CryptAir(_shaftShader);
-        Generate();
-        G.Game.GameEnd.AddListener(Generate);
+        var yard = new GameObject("Court of the Briar Rose");
+        yard.transform.SetParent(transform, false);
+        Yard = yard.AddComponent<SurfaceYard>();
+        Yard.Build(stone, glow, lobby);
+#if LD58_SCALES_PREVIEW
+        EnterFloor(1);
+#else
+        ReturnToSurface();
+#endif
     }
 
     void Clear()
@@ -45,17 +53,30 @@ public class ProceduralGeneration : MonoBehaviour
 
     void OnDestroy()
     {
-        if (G.Game) G.Game.GameEnd.RemoveListener(Generate);
         Clear();
         Destroy(stone);
         Destroy(glow);
         air?.Dispose();
     }
 
-    public void Generate(bool win = false)
+    public void ReturnToSurface()
     {
         Clear();
-        int floor = Plan == null ? _firstFloor : win ? Plan.Floor % 3 + 1 : Plan.Floor;
+        Plan = null;
+        Seed = 0;
+        Yard.gameObject.SetActive(true);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = .026f;
+        RenderSettings.fogColor = new Color32(49, 64, 117, 255);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color32(118, 130, 177, 255);
+    }
+
+    public void EnterFloor(int floor)
+    {
+        Yard.gameObject.SetActive(false);
+        Clear();
         Seed = _seed == 0 ? UnityEngine.Random.Range(1,int.MaxValue) : _seed;
         Plan = new CryptPlan(floor,Seed);
         var random = new Random(Seed);
@@ -77,6 +98,16 @@ public class ProceduralGeneration : MonoBehaviour
         for (int i=0; i<Plan.Count; i++) architecture.Build(Plan,i,stone,meshes);
         foreach (var wing in Plan.Wings)
         {
+            if (wing.Room == CryptRoom.Treasury)
+            {
+                var entry = CryptArchitecture.WingOrigin(Plan,wing) - Vector3.forward * HallOfScales.Length;
+                var hall = architecture.BuildScales(entry, stone, meshes);
+                // Prizrak4 is the third configured guardian and carries the knight's trophy.
+                var knight = Instantiate(_guardians[2], entry + Vector3.forward * 4.7f,
+                    Quaternion.LookRotation(Vector3.back), level).GetComponent<EnemyAuraTrap>();
+                KnightVisage.Dress(knight, stone, glow, meshes);
+                hall.Bind(knight,entry);
+            }
             architecture.BuildWing(Plan,wing,stone,meshes);
             PopulateWing(wing);
         }

@@ -58,6 +58,8 @@ public class EffectsControllerTimedUI : MonoBehaviour
 
     void OnDestroy() { if (G.EffectsControllerTimedUI == this) G.EffectsControllerTimedUI = null; }
 
+    public void SetRestPosition(Vector3 position) => basePos = position;
+
     public void ResetDamage()
     {
         red.current = red.target = frost.current = frost.target = 0;

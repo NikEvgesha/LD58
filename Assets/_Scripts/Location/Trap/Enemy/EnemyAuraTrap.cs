@@ -1,268 +1,329 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Враг-ловушка с аурой: наносит урон каждую секунду всем игрокам в радиусе,
-/// пока они внутри триггера. Не ходит, не атакует сам по себе.
-/// </summary>
-[RequireComponent(typeof(SphereCollider))]
+// LanternFocus samples the camera before we resolve movement and the attack for this frame.
+[DefaultExecutionOrder(110)]
 public class EnemyAuraTrap : DungeonTrap
 {
-    public enum DamageMode { HP, Fear, Both }
+    [SerializeField] bool _autoArmOnStart = true;
+    [SerializeField] MarketItemData _cons;
+    [SerializeField] InteractionPanel _interactionPanel;
+    [SerializeField] CollectableItem _item;
+    [SerializeField] GameObject _itemTrap;
 
-    [Header("Activation")]
-    [Tooltip("Какие слои считаем игроками/целями (обычно слой Player)")]
-    [SerializeField] private LayerMask _targetLayers = ~0;
-    [Tooltip("Можно ли работать сразу после спавна (иначе ждём Activate())")]
-    [SerializeField] private bool _autoArmOnStart = true;
-    [SerializeField] private MarketItemData _cons;
-    [SerializeField] private InteractionPanel _interactionPanel;
+    const float AttackTime = 1.2f, StunTime = 4f;
+    const float Reach = 2.3f, Leash = 2.55f;
+    const int Stone = 1 << 0;
+    enum Mode { Patrol, Retreat, Stun, Recover }
 
-    [Header("Area")]
-    [Tooltip("Радиус ауры урона (берётся из SphereCollider.radius, но можно менять тут)")]
-    [SerializeField, Min(0.1f)] private float _radius = 3f;
-    [Tooltip("Нужна ли прямая видимость (Raycast) до цели")]
-    [SerializeField] private bool _requireLineOfSight = false;
-    [Tooltip("Слои, считающиеся преградой для обзора")]
-    [SerializeField] private LayerMask _obstacleLayers = (1 << 0); // Default
+    public static EnemyAuraTrap Threat { get; private set; }
+    public float AttackProgress { get; private set; }
+    public float FocusProgress { get; private set; }
+    public bool Stunned => mode == Mode.Stun && !Captured;
+    public bool Retreating => mode == Mode.Retreat && !Captured;
+    public bool Captured { get; private set; }
+    public bool CanCapture => Stunned && _interactionPanel && _interactionPanel.gameObject.activeInHierarchy;
+    public bool Lit => lightFrame == Time.frameCount;
 
-    [Header("Damage")]
-    [SerializeField, Min(1)] private int _damagePerTick = 5;
-    [SerializeField, Min(0.1f)] private float _tickInterval = 1.0f;
-    [SerializeField] private DamageMode _damageMode = DamageMode.HP;
+    Mode mode;
+    Vector3 home, plate, approach, destination;
+    bool guarding, armed, watching, focused;
+    int lightFrame = -1, patrolSide = 1;
+    float remaining, lostLight, gazeTime, stride;
+    AudioSource footsteps;
+    static AudioClip knock;
+    static readonly Collider[] nearby = new Collider[16];
 
-    [Header("Dead")]
-    [SerializeField] private CollectableItem _item;
-    [SerializeField] private GameObject _itemTrap;
-
-    [Header("FX (optional)")]
-    [SerializeField] private ParticleSystem _enterFX;
-    [SerializeField] private ParticleSystem _tickFX;
-    [SerializeField] private AudioSource _audio;
-    [SerializeField] private AudioClip _sfxEnter;
-    [SerializeField] private AudioClip _sfxTick;
-
-    // --- runtime ---
-    private readonly HashSet<PlayerStatManager> _victims = new HashSet<PlayerStatManager>();
-    private SphereCollider _trigger;
-    private bool _armed;
-    private Coroutine _tickLoop;
-    private bool _isGatcha;
-    private bool _watching;
-
-    private void Reset()
+    void Awake()
     {
-        _trigger = GetComponent<SphereCollider>();
-        _trigger.isTrigger = true;
-        _trigger.radius = _radius;
+        home = transform.position;
+        // The old aura trigger is no longer a damage source or an aim target.
+        if (TryGetComponent<SphereCollider>(out var aura)) aura.enabled = false;
+        if (TryGetComponent<LookAtPlayer>(out var turn)) turn.enabled = false;
     }
 
-    private void Awake()
-    {
-        _trigger = GetComponent<SphereCollider>();
-        _trigger.isTrigger = true;
-        _trigger.radius = _radius;
-    }
-
-    private void Start()
+    void Start()
     {
         if (_autoArmOnStart) Activate();
     }
 
-    public override void Activate()
-    {
-        if (_isGatcha) return;
-        _armed = true;
-        // держим радиус в коллайдере синхронным с полем
-        if (_trigger) _trigger.radius = _radius;
+    public override void Activate() => armed = !Captured;
 
-        if (_tickLoop == null)
-            _tickLoop = StartCoroutine(TickRoutine());
-    }
-/*
-    public override void Deactivate()
+    // The room reserves a clear lane. Only a deliberate retreat visits the pressure plate.
+    public void GuardPlate(Vector3 plateCenter, Vector3 approach)
     {
-        _armed = false;
-        if (_tickLoop != null)
+        guarding = true;
+        this.approach = approach;
+        plate = plateCenter;
+        plate.y = this.approach.y = home.y;
+    }
+
+    public void Illuminate(bool focused)
+    {
+        if (!G.CanPlay || !armed || Captured) return;
+        lightFrame = Time.frameCount;
+        this.focused = focused;
+    }
+
+    void LateUpdate()
+    {
+        var player = G.PlayerStatManager;
+        if (!armed || !G.CanPlay || !player)
         {
-            StopCoroutine(_tickLoop);
-            _tickLoop = null;
+            // A menu freezes the swing. Opening the backpack cannot parry it.
+            if (!armed || !player || G.IsPaused) CancelAttack();
+            FocusProgress = 0;
+            return;
         }
-        _victims.Clear();
-    }
-*/
 
-    private void OnValidate()
-    {
-        if (_radius < 0.1f) _radius = 0.1f;
-        if (_tickInterval < 0.1f) _tickInterval = 0.1f;
-        // поддерживаем Radius в инспекторе
-        var sc = GetComponent<SphereCollider>();
-        if (sc && sc.isTrigger) sc.radius = _radius;
-    }
+        float dt = Time.deltaTime;
+        if (dt <= 0) return;
+        Vector3 offset = player.transform.position - transform.position;
+        offset.y = 0;
+        float distance = offset.magnitude;
+        bool visible = distance < 7.5f && CanSee(player);
+        bool hunting = visible && !player.Refuge;
+        if (visible || guarding) Face(visible ? offset : approach - home, dt);
 
-    private void OnTriggerEnter(Collider other)
-    {
-        if (!_armed) return;
-        if (!IsTarget(other)) return;
-
-        var psm = other.GetComponentInParent<PlayerStatManager>();
-        if (psm != null && _victims.Add(psm))
+        if (mode == Mode.Retreat)
         {
-            if (_enterFX) _enterFX.Play();
-            if (_audio && _sfxEnter) _audio.PlayOneShot(_sfxEnter);
+            if (!Move(destination, 2.6f, dt) || (transform.position - destination).sqrMagnitude < .0001f)
+            {
+                mode = Mode.Stun;
+                remaining = StunTime;
+                Knock(1.05f, .7f);
+                RefreshPrompt();
+            }
+            return;
+        }
+        if (mode == Mode.Stun)
+        {
+            remaining -= dt;
+            if (remaining <= 0)
+            {
+                mode = Mode.Recover;
+                remaining = 1f;
+                RefreshPrompt();
+            }
+            else if (remaining <= .55f && remaining + dt > .55f) Knock(1.36f, .4f);
+            return;
+        }
+        if (mode == Mode.Recover)
+        {
+            // Step clear before another flash can pin the knight to the same plate.
+            Move(home, 2f, dt);
+            remaining -= dt;
+            if (remaining <= 0) mode = Mode.Patrol;
+            return;
+        }
+
+        bool lit = Lit && visible;
+        if (lit && focused)
+        {
+            lostLight = 0;
+            FocusProgress = Mathf.Min(1f, FocusProgress + dt / player.RepelSeconds);
+            if (FocusProgress >= 1f)
+            {
+                CancelAttack();
+                mode = Mode.Retreat;
+                destination = guarding ? plate : ClampToLair(transform.position - offset.normalized * 1.9f);
+                FocusProgress = 0;
+                Knock(.88f, .75f);
+                return;
+            }
+        }
+        else if ((lostLight += dt) > .15f || !visible)
+        {
+            FocusProgress = 0;
+        }
+
+        // An ordinary glance always cancels a swing. A lingering gaze makes free spirits flank.
+        gazeTime = lit ? gazeTime + dt : 0;
+        if (!hunting || lit || distance > Reach) CancelAttack();
+        else if (!Threat || Threat == this)
+        {
+            if (!Threat)
+            {
+                Threat = this;
+                Knock(.72f, .95f);
+            }
+            AttackProgress += dt / AttackTime;
+            if (AttackProgress >= 1f)
+            {
+                CancelAttack();
+                mode = Mode.Recover;
+                remaining = 1f;
+                Knock(.55f, 1f);
+                player.Damage(25, PlayerStats.Fear);
+            }
+            return;
+        }
+
+        if (distance > 12f || FocusProgress > 0 || (lit && gazeTime < .8f)) return;
+        if (hunting && !lit)
+        {
+            var target = transform.position + offset;
+            if (guarding)
+            {
+                Vector3 lane = home - approach;
+                float travel = Mathf.Clamp(Vector3.Dot(target - approach, lane.normalized), 0, lane.magnitude);
+                target = approach + lane.normalized * travel;
+            }
+            else target = ClampToLair(target);
+            if (distance > 1.1f) Move(target, 1.45f, dt);
+        }
+        else
+        {
+            Vector3 target;
+            if (guarding) target = patrolSide > 0 ? approach : home;
+            else
+            {
+                var side = lit ? Vector3.Cross(Vector3.up, offset.normalized) : Vector3.forward;
+                target = home + side * (.85f * patrolSide);
+            }
+            if (!Move(target, .78f, dt)) patrolSide = -patrolSide;
         }
     }
 
-    private void OnTriggerExit(Collider other)
+    Vector3 ClampToLair(Vector3 point) => home + Vector3.ClampMagnitude(point - home, Leash);
+
+    bool CanSee(PlayerStatManager player)
     {
-        var psm = other.GetComponentInParent<PlayerStatManager>();
-        if (psm != null) _victims.Remove(psm);
+        Vector3 eye = Vector3.up * .95f;
+        return !Physics.Linecast(transform.position + eye, player.transform.position + eye,
+            out var hit, Stone, QueryTriggerInteraction.Ignore) || hit.transform == player.transform;
     }
+
+    void Face(Vector3 direction, float dt)
+    {
+        if (direction.sqrMagnitude > .001f)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 440f * dt);
+    }
+
+    bool Move(Vector3 target, float speed, float dt)
+    {
+        var next = Vector3.MoveTowards(transform.position, target, speed * dt);
+        float moved = Vector3.Distance(transform.position, next);
+        if (moved < .00001f || (!guarding && !Clear(next))) return false;
+        transform.position = next;
+        stride += moved;
+        if (stride > .79f)
+        {
+            stride = 0;
+            Knock(guarding ? .95f : 1.25f, guarding ? .5f : .18f);
+        }
+        return true;
+    }
+
+    // All normal patrols stay on the same flat bay or its doors. Reserve landing space for
+    // the collectible too, so catching a moving spirit cannot leave its trophy on spikes.
+    static bool Clear(Vector3 feet)
+    {
+        int count = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * .53f, feet + Vector3.up * 1.14f,
+            .39f, nearby, Stone, QueryTriggerInteraction.Collide);
+        if (count == nearby.Length) return false;
+        for (int i = 0; i < count; i++)
+        {
+            var other = nearby[i];
+            if (!other.isTrigger || other.TryGetComponent<Fire>(out _) || other.GetComponentInParent<SpikesTrap>())
+                return false;
+        }
+        return Physics.Raycast(feet + Vector3.up * .15f, Vector3.down, .3f, Stone, QueryTriggerInteraction.Ignore);
+    }
+
+    void CancelAttack()
+    {
+        if (Threat == this) Threat = null;
+        AttackProgress = 0;
+    }
+
+    void OnDisable()
+    {
+        CancelAttack();
+        _DontWatching();
+    }
+
+    // Wired by the four guardian prefabs through InteractionRaycastListener and InteractionPanel.
     public void _Watching()
     {
-        if (_isGatcha || _watching || !G.CanPlay) return;
-        _watching = true;
-        G.PlayerStatManager.AddMultipliFear();
-        if (G.Inventory.Consumables[_cons] > 0)
-        {
-            _interactionPanel.gameObject.SetActive(true);
-        }
+        watching = true;
+        RefreshPrompt();
     }
+
     public void _DontWatching()
     {
-        if (!_watching) return;
-        _watching = false;
-        if (G.PlayerStatManager) G.PlayerStatManager.RemoveMultipliFear();
-        if (_interactionPanel) _interactionPanel.gameObject.SetActive(false);
-    }
-    private void OnDisable()
-    {
-        _DontWatching();
-        _victims.Clear();
+        watching = false;
+        RefreshPrompt();
     }
 
-    private bool IsTarget(Collider col)
+    void RefreshPrompt()
     {
-        return ((_targetLayers.value & (1 << col.gameObject.layer)) != 0);
+        if (_interactionPanel)
+            _interactionPanel.gameObject.SetActive(watching && Stunned && G.CanPlay &&
+                G.Inventory.Consumables.TryGetValue(_cons, out var count) && count > 0);
     }
+
     public void _Gatcha()
     {
-        if (_isGatcha || !G.CanPlay || !G.Inventory.RemoveConsumable(_cons)) return;
-        _isGatcha = true;
+        if (!CanCapture || !watching || !G.CanPlay || !CanSee(G.PlayerStatManager) ||
+            !G.Inventory.RemoveConsumable(_cons)) return;
+        Captured = true;
+        armed = false;
         _DontWatching();
-        _armed = false;
-        _victims.Clear();
-        if (_tickLoop != null) StopCoroutine(_tickLoop);
         foreach (var hitbox in GetComponentsInChildren<Collider>()) hitbox.enabled = false;
 
-        // The drop outlives the capture animation but belongs to this floor.
-        var itemTrap = Instantiate(_itemTrap, transform.position, _itemTrap.transform.rotation, transform.parent);
-        var item = Instantiate(_item, transform.position, _item.transform.rotation, transform.parent);
-        // The captured spirit faces its collector, like the carved faces on the shelves.
-        Vector3 away = transform.position - G.PlayerStatManager.transform.position;
+        var trap = Instantiate(_itemTrap, transform.position, _itemTrap.transform.rotation, transform.parent);
+        // Leave the pressure plate free for the backup weight, even after a capture.
+        Vector3 drop = guarding ? plate + Vector3.Cross(Vector3.up, plate - approach).normalized * 1.25f
+            : transform.position;
+        var item = Instantiate(_item, drop, _item.transform.rotation, transform.parent);
+        Vector3 away = drop - G.PlayerStatManager.transform.position;
         away.y = 0;
         if (away.sqrMagnitude > .0001f) item.transform.rotation = Quaternion.LookRotation(away);
-
-        StartCoroutine(TickGatcha(itemTrap));
+        StartCoroutine(Shrink(trap));
     }
-    private IEnumerator TickGatcha(GameObject itemTrap)
+
+    IEnumerator Shrink(GameObject trap)
     {
-        while (transform.localScale.y > 0.1f)
+        while (transform.localScale.y > .1f)
         {
-            transform.localScale = transform.localScale * (1f - Time.deltaTime);
+            transform.localScale *= 1f - Time.deltaTime * 3f;
             yield return null;
         }
-        Destroy(itemTrap);
+        Destroy(trap);
         Destroy(gameObject);
     }
-    private IEnumerator TickRoutine()
-    {
-        var wait = new WaitForSeconds(_tickInterval);
 
-        while (true)
+    // A short impact with two inharmonic rings. Reuse one clip for all guardians.
+    void Knock(float pitch, float gain)
+    {
+        if (!footsteps)
         {
-            if (_armed && _victims.Count > 0)
+            footsteps = gameObject.AddComponent<AudioSource>();
+            footsteps.outputAudioMixerGroup = GetComponent<AudioSource>().outputAudioMixerGroup;
+            footsteps.spatialBlend = 1;
+            footsteps.dopplerLevel = 0;
+            footsteps.minDistance = 2;
+            footsteps.maxDistance = 8;
+            footsteps.rolloffMode = AudioRolloffMode.Linear;
+        }
+        if (!knock)
+        {
+            const int hz = 22050;
+            var samples = new float[hz / 3];
+            var noise = new System.Random(58);
+            for (int i = 0; i < samples.Length; i++)
             {
-                // чтобы не модифицировать set в ходе обхода
-                var snapshot = ListCache<PlayerStatManager>.Get();
-                snapshot.AddRange(_victims);
-
-                foreach (var psm in snapshot)
-                {
-                    if (!psm || (psm.TryGetComponent<CharacterController>(out var body) &&
-                        !_trigger.bounds.Intersects(body.bounds)))
-                    {
-                        _victims.Remove(psm);
-                        continue;
-                    }
-
-                    // проверка видимости по желанию
-                    if (_requireLineOfSight && !HasLineOfSight(psm))
-                        continue;
-
-                    ApplyDamage(psm);
-                }
-
-                ListCache<PlayerStatManager>.Release(snapshot);
-
-                if (_tickFX) _tickFX.Play();
-                if (_audio && _sfxTick) _audio.PlayOneShot(_sfxTick);
+                float t = (float)i / hz;
+                samples[i] = .46f * Mathf.Exp(-24*t) * Mathf.Sin(540*t)
+                           + .35f * Mathf.Exp(-95*t) * ((float)noise.NextDouble()*2 - 1)
+                           + .17f * Mathf.Exp(-18*t) * Mathf.Sin(4820*t)
+                           + .08f * Mathf.Exp(-23*t) * Mathf.Sin(8230*t);
             }
-
-            yield return wait;
+            knock = AudioClip.Create("Iron tread", samples.Length, 1, hz, false);
+            knock.SetData(samples, 0);
         }
-    }
-
-    private bool HasLineOfSight(PlayerStatManager psm)
-    {
-        // пускаем луч от центра ауры до центра капсулы/трансформа игрока
-        var origin = transform.position;
-        var target = psm.transform.position + Vector3.up * 0.9f;
-
-        if (Physics.Linecast(origin, target, out var hit, _obstacleLayers, QueryTriggerInteraction.Ignore))
-        {
-            // если упёрлись в препятствие раньше, чем в цель — нет видимости
-            return hit.collider.GetComponentInParent<PlayerStatManager>() == psm;
-        }
-        return true; // ничто не мешает
-    }
-
-    private void ApplyDamage(PlayerStatManager psm)
-    {
-        switch (_damageMode)
-        {
-            case DamageMode.HP:
-                psm.Damage(_damagePerTick, PlayerStats.HP);
-                break;
-            case DamageMode.Fear:
-                psm.Damage(_damagePerTick, PlayerStats.Fear);
-                break;
-            case DamageMode.Both:
-                psm.Damage(_damagePerTick, PlayerStats.HP);
-                psm.Damage(_damagePerTick, PlayerStats.Fear);
-                break;
-        }
-    }
-
-#if UNITY_EDITOR
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.25f);
-        Gizmos.DrawSphere(transform.position, _radius);
-        Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
-        Gizmos.DrawWireSphere(transform.position, _radius);
-    }
-#endif
-
-    /// <summary>
-    /// маленький кеш для списков, чтобы не аллоцировать каждый тик
-    /// </summary>
-    static class ListCache<T>
-    {
-        static readonly Stack<List<T>> _pool = new Stack<List<T>>();
-        public static List<T> Get() => _pool.Count > 0 ? _pool.Pop() : new List<T>(8);
-        public static void Release(List<T> list) { list.Clear(); _pool.Push(list); }
+        footsteps.pitch = pitch;
+        footsteps.PlayOneShot(knock, gain);
     }
 }

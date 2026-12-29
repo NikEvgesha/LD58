@@ -97,7 +97,7 @@ public class SoundManager : MonoBehaviour
     private void Start()
     {
             StartGame();
-        G.Game.GameStart.AddListener(()=>ChangeMusic(true));
+        G.Game.GameStart.AddListener(()=>ChangeMusic(!G.Game.IsSurface));
         G.Game.GameEnd.AddListener((bool win) => ChangeMusic(false));
     }
     private void StartGame()

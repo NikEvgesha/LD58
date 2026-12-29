@@ -388,8 +388,6 @@ MonoBehaviour:
   _heartbeatClip: {fileID: 8300000, guid: 372b04b26c491ee46ae26cea0cd862e1, type: 3}
   _breathingClip: {fileID: 8300000, guid: b108c418230ade94086159c241db3168, type: 3}
   _freezeClip: {fileID: 8300000, guid: 4ac3429713d634f4ea5f8e06fd8cd735, type: 3}
-  _hpMaxRef: 100
-  _fearLimitRef: 200
   _heartRateByHp:
     serializedVersion: 2
     m_Curve:
@@ -1681,7 +1679,7 @@ CanvasGroup:
   m_Enabled: 1
   m_Alpha: 0
   m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!1 &2283543706658752452
 GameObject:
@@ -1948,7 +1946,7 @@ CanvasGroup:
   m_Enabled: 1
   m_Alpha: 0
   m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!1 &3333494886254080802
 GameObject:
@@ -2473,7 +2471,7 @@ CanvasGroup:
   m_Enabled: 1
   m_Alpha: 0
   m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!1 &7107380522461140639
 GameObject:
@@ -2651,7 +2649,7 @@ CanvasGroup:
   m_Enabled: 1
   m_Alpha: 0
   m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!1 &8412141364694060350
 GameObject:

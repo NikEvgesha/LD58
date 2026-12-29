@@ -13,10 +13,20 @@ public sealed class CryptLantern : MonoBehaviour
     Quaternion aim;
     Vector3 previous;
     float step, motion;
+    LanternFocus focus;
+    LanternModel model;
+
+    internal void Equip(Material stone)
+    {
+        foreach (var old in GetComponentsInChildren<MeshRenderer>(true))
+            old.enabled = false;
+        model = LanternModel.Dress(transform, stone);
+    }
 
     void Awake()
     {
         var cam=GetComponent<Camera>();
+        focus=gameObject.AddComponent<LanternFocus>();
         cam.depthTextureMode |= DepthTextureMode.Depth;
         if (atmosphere && atmosphere.isSupported)
             composite = new Material(atmosphere);
@@ -71,9 +81,19 @@ public sealed class CryptLantern : MonoBehaviour
             + transform.right*(Mathf.Clamp(hand.x*.4f,-.175f,-.08f)+sway*.026f)
             + transform.up*(-.095f+rise*.026f)
             + transform.forward*.11f;
-        beam.transform.rotation=aim*Quaternion.Euler(4+rise*1.3f+Mathf.Sin(2*t)*.42f,2.4f+sway*2,0);
+        var relaxed=aim*Quaternion.Euler(4+rise*1.3f+Mathf.Sin(2*t)*.42f,2.4f+sway*2,0);
+        float charge=focus.Strength;
+        if (model)
+        {
+            model.Pose(charge,sway,rise);
+            model.Shine(charge,focus.Range);
+        }
+        beam.transform.rotation=Quaternion.Slerp(relaxed,transform.rotation,charge);
+        beam.spotAngle=Mathf.Lerp(76,25,charge);
+        beam.innerSpotAngle=Mathf.Lerp(38,12,charge);
+        beam.color=Color.Lerp(new Color(1,.64f,.315f),new Color(1,.85f,.53f),charge);
         float flame=.94f+.095f*Mathf.PerlinNoise(t*4.1f,1.6f)+.026f*Mathf.Sin(t*8.7f);
-        beam.intensity=3.3f*flame;
+        beam.intensity=(G.Game.IsSurface ? .76f : 3.3f+charge*2.9f)*flame;
         wick.intensity=.75f*flame;
         Shader.SetGlobalVector("_LanternOrigin",beam.transform.position);
         Shader.SetGlobalVector("_LanternAim",beam.transform.forward);
