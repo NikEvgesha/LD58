@@ -15,11 +15,37 @@ static class CryptPlanTests
         for(int f = 1; f <= 3; f++)
         {
             int min = int.MaxValue, max = 0;
+            int volleys=0, rocks=0, fewer=0, routePlates=0;
             for(int seed = 0; seed < 1000; seed++)
             {
                 var p = new CryptPlan(f, seed);
                 var copy = new CryptPlan(f, seed);
                 Require(p.Doors.SequenceEqual(copy.Doors), f, seed, "Unstable layout");
+                Require(p.Plates.SequenceEqual(copy.Plates),f,seed,"Unstable plates");
+                int active=0, boulders=0;
+                for (int i=0;i<p.Count;i++)
+                {
+                    if (!(p.Plates[i] is PlateSite site)) continue;
+                    active++;
+                    Require(!p.Hearth[i] && i!=p.Exit && !p.WingBay(i) && p.Distance[i]>=2 &&
+                        p.Degree(i)>=2 && p.Open(i,site.Forward),f,seed,"Unsafe plate");
+                    for(int d=0;d<4;d++)
+                        Require(!p.Open(i,d) || !p.Plates[p.Next(i,d)].HasValue,f,seed,"Back-to-back plates");
+                    if (site.Boulder)
+                    {
+                        rocks++;
+                        boulders++;
+                        Require(f>1 && p.Open(i,(site.Forward+2)%4),f,seed,"No rolling lane");
+                    }
+                    else
+                    {
+                        volleys++;
+                        Require(!p.Open(i,site.Right),f,seed,"Missing arrow wall");
+                    }
+                }
+                if (p.Route.Any(i=>p.Plates[i].HasValue)) routePlates++;
+                if (active < (1<<(f-1))) fewer++;
+                Require(active==(1<<(f-1)) && boulders==f-1,f,seed,"Missing test layout hazards");
                 Require(p.Wings.SequenceEqual(copy.Wings),f,seed,"Unstable wings");
                 Require(p.Wings.Length==4 && p.Wings.Select(w=>w.Room).Distinct().Count()==4 &&
                         p.Wings.Select(w=>w.Side).Distinct().Count()==4,f,seed,"Missing wing");
@@ -94,6 +120,7 @@ static class CryptPlanTests
                 max=Math.Max(max,p.Route.Count-1);
             }
             Console.WriteLine($"Floor {f} passed 1000 seeds, shortest routes: {min}..{max} edges.");
+            Console.WriteLine($"Arrows {volleys}, rocks {rocks}, under target {fewer}, with route trap {routePlates}.");
         }
     }
 }

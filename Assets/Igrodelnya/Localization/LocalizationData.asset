@@ -120,6 +120,14 @@ MonoBehaviour:
     Translations:
     - "Роуэн  ·  Страшно? Найди огонь."
     - "Rowan  ·  Scared? Find a fire."
+  - Key: Traps/Arrows
+    Translations:
+    - "Стрелы! Покиньте линию огня"
+    - "Arrows! Get out of the line of fire"
+  - Key: Traps/Boulder
+    Translations:
+    - "Валун! Шагните в сторону"
+    - "Boulder! Step aside"
   - Key: Lantern/Focus
     Translations:
     - "Удерживайте ЛКМ · отпугнуть духа"

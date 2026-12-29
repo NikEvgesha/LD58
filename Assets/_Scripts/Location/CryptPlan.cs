@@ -3,6 +3,19 @@ using System.Collections.Generic;
 
 public enum CryptRoom { None, Cathedral, Library, Cemetery, Treasury }
 
+internal readonly struct PlateSite
+{
+    public readonly int Forward;
+    public readonly bool Boulder;
+    public int Right => (Forward + 1) % 4;
+
+    public PlateSite(int forward, bool boulder)
+    {
+        Forward = forward;
+        Boulder = boulder;
+    }
+}
+
 // Wings attach to exterior walls. A pair of doors makes a bypass between two bays.
 public readonly struct CryptWing
 {
@@ -29,6 +42,7 @@ public sealed class CryptPlan
     public readonly int[] Distance;
     readonly int[] distanceToExit;
     public readonly CryptWing[] Wings;
+    internal readonly PlateSite?[] Plates;
     public int Count => Doors.Length;
     public int SafeSteps => Floor + 1;
 
@@ -81,6 +95,44 @@ public sealed class CryptPlan
             Bypass(CryptRoom.Cemetery, 4-librarySide, random),
             new CryptWing(CryptRoom.Treasury, 0, vault)
         };
+        Plates = new PlateSite?[Count];
+        var traps = new Random(seed ^ 0x32587);
+        // Teach the volley first. On deeper floors reserve the scarce straight runs first.
+        if (floor > 1) ReservePlate(traps, true, true);
+        ReservePlate(traps, false, floor == 1);
+        if (floor == 3)
+        {
+            ReservePlate(traps, true, false);
+            ReservePlate(traps, false, false);
+        }
+    }
+
+    void ReservePlate(Random rng, bool boulder, bool onRoute)
+    {
+        int best = -1, forward = 0, score = int.MinValue;
+        for (int i=0; i<Count; i++)
+        {
+            if (Distance[i]<2 || Hearth[i] || i==Exit || WingBay(i) ||
+                Plates[i].HasValue || Degree(i)<2) continue;
+            bool adjacent=false;
+            for (int d=0; d<4; d++)
+                if (Open(i,d) && Plates[Next(i,d)].HasValue) adjacent=true;
+            if (adjacent) continue;
+            for (int d=0; d<4; d++)
+            {
+                if (!Open(i,d)) continue;
+                // Rocks need a clear run through the bay. Arrows need a masonry wall on their right.
+                if (boulder ? !Open(i,(d+2)%4) : Open(i,(d+1)%4)) continue;
+                int value = rng.Next(100);
+                if (onRoute && Route.Contains(i)) value += 160;
+                if (Distance[Next(i,d)] > Distance[i]) value += 40;
+                if (value <= score) continue;
+                best = i;
+                forward = d;
+                score = value;
+            }
+        }
+        if (best >= 0) Plates[best] = new PlateSite(forward, boulder);
     }
 
     CryptWing Bypass(CryptRoom room, int side, Random random)

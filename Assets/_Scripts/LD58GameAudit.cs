@@ -141,6 +141,12 @@ public sealed partial class LD58GameAudit : MonoBehaviour
         G.Game.EnterCave();
         yield return new WaitForSecondsRealtime(.3f);
         Check(!G.Game.IsSurface && dungeon.Plan?.Floor == 1 && G.CanPlay, "cave starts on the first floor");
+        if (args.Contains("-plates"))
+        {
+            yield return PlateTest();
+            Finish();
+            yield break;
+        }
         if (args.Contains("-scales"))
         {
             yield return ScalesTest();
@@ -440,18 +446,22 @@ public sealed partial class LD58GameAudit : MonoBehaviour
     {
         // Even short layouts without spikes exercise the actual prefab and its trigger.
         var spike = FindFirstObjectByType<SpikesTrap>();
+        bool fixture = !spike;
         if (!spike)
         {
-            var obj = Instantiate(Field<GameObject>(dungeon, "_spikes"), Vector3.zero,
-                Quaternion.identity, dungeon.transform.GetChild(0));
+            // The first child is now the inactive courtyard. Use the active nave's empty aisle.
+            var obj = Instantiate(Field<GameObject>(dungeon, "_spikes"), Vector3.back*7,
+                Quaternion.identity, Field<Transform>(dungeon,"level"));
             spike = obj.GetComponent<SpikesTrap>();
             spike.Activate();
         }
+        Check(spike.isActiveAndEnabled, fixture ? "active spike fixture in nave" : "generated spikes active");
         Vector3 home = player.transform.position;
         float hp = stats.HP;
         int tile = Enumerable.Range(0,dungeon.Plan.Count)
             .OrderBy(i=>(CryptArchitecture.Center(dungeon.Plan,i)-spike.transform.position).sqrMagnitude).First();
-        Vector3 away = CryptArchitecture.Axes[Enumerable.Range(0,4).First(d=>dungeon.Plan.Open(tile,d))];
+        Vector3 away = fixture ? Vector3.back :
+            CryptArchitecture.Axes[Enumerable.Range(0,4).First(d=>dungeon.Plan.Open(tile,d))];
         Move(spike.transform.position);
         yield return new WaitForSeconds(.25f);
         for (int i=0;i<8;i++)
@@ -470,6 +480,7 @@ public sealed partial class LD58GameAudit : MonoBehaviour
         yield return new WaitForSeconds(2.35f);
         Check(stats.HP == hp - 10, "spike damage once, HP=" + stats.HP);
         Move(home);
+        if (fixture) Destroy(spike.gameObject);
         yield return new WaitForSeconds(.25f);
     }
 
@@ -527,6 +538,10 @@ public sealed partial class LD58GameAudit : MonoBehaviour
             .Concat(FindObjectsByType<CollectableItem>(FindObjectsSortMode.None)).ToList();
         Check(!loot.Any(x => spikes.Any(s => Vector3.Distance(x.transform.position,s.transform.position)<3)),
             $"{loot.Count} treasures clear of {spikes.Length} spike traps");
+        var plates = FindObjectsByType<PressureTrap>(FindObjectsSortMode.None);
+        Check(plates.Length == plan.Plates.Count(p => p.HasValue) &&
+            !plates.Any(p => loot.Concat(spikes).Any(x => Vector3.Distance(x.transform.position,p.transform.position)<3)),
+            $"{plates.Length} pressure plates clear of loot and spikes on floor {plan.Floor}");
     }
 
     IEnumerator Traverse()

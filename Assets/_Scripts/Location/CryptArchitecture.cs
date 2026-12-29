@@ -111,6 +111,7 @@ internal sealed partial class CryptArchitecture
             {
                 m.Frame(center+dir*h,dir);
                 Wall(h*2);
+                if (plan.Plates[i] is PlateSite site && !site.Boulder && site.Right == d) continue;
                 if (exit && d == altar) Portal();
                 else if (grand || (d == altar && plan.Degree(i) != 2) || (i+d)%5 == 0)
                     Window(style,h*1.84f,(i%2==0 ? 1 : -1)*(h-.96f),grand ? .93f : .77f);

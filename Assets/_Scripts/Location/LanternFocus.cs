@@ -87,6 +87,13 @@ internal sealed class LanternFocus : MonoBehaviour
                 else if (!hall.Knight || hall.Knight.Captured) hint = "Lantern/Spare";
             }
         }
+        var alarm = PressureTrap.Alert;
+        if (alarm && (alarm.transform.position-eye).sqrMagnitude < 13)
+        {
+            hint = alarm.IsBoulder ? "Traps/Boulder" : "Traps/Arrows";
+            progress = alarm.Progress;
+            tint = CryptMesh.ColorOf(0xff632e);
+        }
         string text = hint != null && G.LocalizationManager ? G.LocalizationManager.LocalizationData.GetTranslation(hint) : null;
         hud.Show(text, progress, Held, tint);
     }

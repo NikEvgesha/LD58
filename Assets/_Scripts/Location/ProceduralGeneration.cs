@@ -158,6 +158,15 @@ public class ProceduralGeneration : MonoBehaviour
         {
             if (Plan.Hearth[i] || i == Plan.Exit || Plan.WingBay(i)) continue;
             Vector3 center = CryptArchitecture.Center(Plan,i);
+            if (Plan.Plates[i] is PlateSite site)
+            {
+                var mount = new GameObject(site.Boulder ? "Avalanche" : "Arrow battery");
+                mount.transform.SetParent(level,false);
+                mount.transform.SetPositionAndRotation(center, Quaternion.LookRotation(CryptArchitecture.Axes[site.Forward]));
+                mount.AddComponent<PressureTrap>().Build(site.Boulder, CryptArchitecture.Radius(Plan,i),
+                    Plan.Floor,stone,meshes,_guardians[0].GetComponent<AudioSource>().outputAudioMixerGroup);
+                continue;
+            }
             int degree = Plan.Degree(i);
             int wall = rng.Next(4);
             bool hasLoot = false;
