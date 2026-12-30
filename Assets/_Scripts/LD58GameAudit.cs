@@ -77,7 +77,7 @@ public sealed partial class LD58GameAudit : MonoBehaviour
     void Move(Vector3 point)
     {
         player.enabled = false;
-        point.y = .035f;
+        point.y += .035f;
         player.transform.position = point;
         player.enabled = true;
         Physics.SyncTransforms();
@@ -141,6 +141,12 @@ public sealed partial class LD58GameAudit : MonoBehaviour
         G.Game.EnterCave();
         yield return new WaitForSecondsRealtime(.3f);
         Check(!G.Game.IsSurface && dungeon.Plan?.Floor == 1 && G.CanPlay, "cave starts on the first floor");
+        if (args.Contains("-heights"))
+        {
+            yield return HeightTest();
+            Finish();
+            yield break;
+        }
         if (args.Contains("-plates"))
         {
             yield return PlateTest();
@@ -508,7 +514,20 @@ public sealed partial class LD58GameAudit : MonoBehaviour
         {
             if (!plan.Open(i,d)) continue;
             var axis = CryptArchitecture.Axes[d];
-            Walk(CryptArchitecture.Center(plan,i) + axis*1.65f, axis, 2.7f);
+            var from = CryptArchitecture.Center(plan,i);
+            var to = CryptArchitecture.Center(plan,plan.Next(i,d));
+            const float inset = 1.65f, half = CryptArchitecture.Pitch/2;
+            // Sweep the upright capsule along both landings and the actual incline.
+            var foot = from + axis*half;
+            var rise = to - axis*half - foot;
+            if (rise.sqrMagnitude < .0001f)
+                Walk(from + axis*inset, axis, 2*(half-inset));
+            else
+            {
+                Walk(from + axis*inset, axis, half-inset);
+                Walk(foot, rise.normalized, rise.magnitude);
+                Walk(to - axis*half, axis, half-inset);
+            }
         }
         foreach (var wing in plan.Wings)
         {
@@ -555,8 +574,8 @@ public sealed partial class LD58GameAudit : MonoBehaviour
             if (plan.Hearth[cell] && cell != plan.Start)
             {
                 // Braziers have solid plinths. Skirt the central metre on the turn.
-                Vector3 incoming = (center - CryptArchitecture.Center(plan,route[reached-1])).normalized;
-                Vector3 outgoing = (CryptArchitecture.Center(plan,route[reached+1]) - center).normalized;
+                Vector3 incoming = Vector3.ProjectOnPlane(center - CryptArchitecture.Center(plan,route[reached-1]), Vector3.up).normalized;
+                Vector3 outgoing = Vector3.ProjectOnPlane(CryptArchitecture.Center(plan,route[reached+1]) - center, Vector3.up).normalized;
                 Vector3 side = incoming == outgoing ? Vector3.Cross(Vector3.up,incoming) : outgoing;
                 yield return WalkTo(center-incoming*1.4f);
                 yield return WalkTo(center-incoming*1.2f+side*1.2f);
@@ -580,9 +599,13 @@ public sealed partial class LD58GameAudit : MonoBehaviour
         while (!G.IsPaused && !stalled && steps++ < 55)
         {
             var delta = goal - player.transform.position;
-            delta.y = 0;
             if (delta.magnitude < .1f) yield break;
+            delta.y = 0;
             player.Move(Vector3.ClampMagnitude(delta,.42f));
+            // This accelerated traversal covers several normal frames per step.
+            // Follow descending ground with the controller, never lift it by script.
+            if (goal.y < player.transform.position.y)
+                player.Move(Vector3.down * Mathf.Min(.25f,player.transform.position.y-goal.y));
             yield return null;
         }
         stalled = true;

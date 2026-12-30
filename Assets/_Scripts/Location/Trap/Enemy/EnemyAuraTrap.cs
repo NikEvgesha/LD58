@@ -228,7 +228,9 @@ public class EnemyAuraTrap : DungeonTrap
             if (!other.isTrigger || other.TryGetComponent<Fire>(out _) || other.GetComponentInParent<SpikesTrap>())
                 return false;
         }
-        return Physics.Raycast(feet + Vector3.up * .15f, Vector3.down, .3f, Stone, QueryTriggerInteraction.Ignore);
+        // Patrols and their dropped trophies belong on the flat landing.
+        return Physics.Raycast(feet + Vector3.up * .15f, Vector3.down, out var floor,
+            .3f, Stone, QueryTriggerInteraction.Ignore) && floor.normal.y > .99f;
     }
 
     void CancelAttack()

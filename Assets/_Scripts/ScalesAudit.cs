@@ -112,7 +112,7 @@ public sealed partial class LD58GameAudit
         Stand(-1.04f,3.25f,10);
         yield return new WaitForSeconds(1.26f);
         yield return Shot("04-gate");
-        Check(gate.bounds.min.y > 2.2f,"raised gate clears player");
+        Check(gate.bounds.min.y - entry.y > 2.2f,"raised gate clears player");
         Stand(0,8.89f);
         yield return Keypress(Key.W,1.28f);
         Check(player.transform.position.z > entry.z + HallOfScales.Length + .4f, "walk through portcullis");

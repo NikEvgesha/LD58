@@ -111,6 +111,7 @@ public class ProceduralGeneration : MonoBehaviour
             architecture.BuildWing(Plan,wing,stone,meshes);
             PopulateWing(wing);
         }
+        architecture.BuildStairs(Plan,stone,meshes);
         architecture.Finish(glow,meshes);
         air.BakeShadows(level);
         Populate(random);

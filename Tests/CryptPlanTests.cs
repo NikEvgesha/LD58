@@ -10,21 +10,39 @@ static class CryptPlanTests
         if (!ok) throw new Exception($"Floor {floor}, seed {seed}: {what}");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        int seeds = args.Length == 0 ? 1000 : int.Parse(args[0]);
+        if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         for(int f = 1; f <= 3; f++)
         {
             int min = int.MaxValue, max = 0;
             int volleys=0, rocks=0, fewer=0, routePlates=0;
-            for(int seed = 0; seed < 1000; seed++)
+            int flights=0, routeFlights=0;
+            for(int seed = 0; seed < seeds; seed++)
             {
                 var p = new CryptPlan(f, seed);
                 var copy = new CryptPlan(f, seed);
                 Require(p.Doors.SequenceEqual(copy.Doors), f, seed, "Unstable layout");
                 Require(p.Plates.SequenceEqual(copy.Plates),f,seed,"Unstable plates");
+                Require(p.Level(p.Start)==0 && p.ExtraX(p.Start)==0 && p.ExtraZ(p.Start)==0,
+                    f,seed,"Spawn shifted");
+                Require(p.ExtraX(p.Width-1)-p.ExtraX(0)+p.ExtraZ(p.Count-1)==f+1,
+                    f,seed,"Unexpected number of terraced boundaries");
                 int active=0, boulders=0;
                 for (int i=0;i<p.Count;i++)
                 {
+                    Require(p.Level(i)==copy.Level(i) && p.ExtraX(i)==copy.ExtraX(i) &&
+                        p.ExtraZ(i)==copy.ExtraZ(i),f,seed,"Unstable terraces");
+                    for (int d=0;d<2;d++)
+                    {
+                        int j=p.Next(i,d);
+                        if (j<0) continue;
+                        int rise=Math.Abs(p.Level(j)-p.Level(i));
+                        Require(rise<=1 && p.ExtraX(j)-p.ExtraX(i)==(d==1 ? rise : 0) &&
+                            p.ExtraZ(j)-p.ExtraZ(i)==(d==0 ? rise : 0),f,seed,"Misaligned landing");
+                        if (p.Open(i,d)) flights+=rise;
+                    }
                     if (!(p.Plates[i] is PlateSite site)) continue;
                     active++;
                     Require(!p.Hearth[i] && i!=p.Exit && !p.WingBay(i) && p.Distance[i]>=2 &&
@@ -55,6 +73,9 @@ static class CryptPlanTests
                     bool paired=w.Room==CryptRoom.Library || w.Room==CryptRoom.Cemetery;
                     Require(w.Through==paired && (!paired || (w.Second==w.First+p.Width &&
                             (w.Side==1 || w.Side==3))),f,seed,"Invalid bypass");
+                    if (paired)
+                        Require(p.Level(w.First)==p.Level(w.Second) && p.ExtraZ(w.First)==p.ExtraZ(w.Second),
+                            f,seed,"Bypass doors split by stairs");
                     if(w.Room==CryptRoom.Cathedral)
                         Require(w.First==p.Start && w.Side==2,f,seed,"Wrong cathedral");
                     if(w.Room==CryptRoom.Treasury)
@@ -111,16 +132,22 @@ static class CryptPlanTests
                     Require(p.LeadsToExit(i,d)==expected,f,seed,"Incorrect portal rune");
                 }
                 Require(edges/2-p.Count+1==2*f,f,seed,"Unexpected loop count");
+                bool up=false, down=false;
                 for(int k=1;k<p.Route.Count;k++)
                 {
                     int a=p.Route[k-1], b=p.Route[k];
                     Require(Enumerable.Range(0,4).Any(d=>p.Open(a,d) && p.Next(a,d)==b),f,seed,"Route crosses wall");
+                    up |= p.Level(b)>p.Level(a);
+                    down |= p.Level(b)<p.Level(a);
+                    if (p.Level(a)!=p.Level(b)) routeFlights++;
                 }
+                Require(up && down,f,seed,"Route must include ascent and descent");
                 min=Math.Min(min,p.Route.Count-1);
                 max=Math.Max(max,p.Route.Count-1);
             }
-            Console.WriteLine($"Floor {f} passed 1000 seeds, shortest routes: {min}..{max} edges.");
+            Console.WriteLine($"Floor {f} passed {seeds} seeds, shortest routes: {min}..{max} edges.");
             Console.WriteLine($"Arrows {volleys}, rocks {rocks}, under target {fewer}, with route trap {routePlates}.");
+            Console.WriteLine($"Stair flights {flights}, on main routes {routeFlights}.");
         }
     }
 }

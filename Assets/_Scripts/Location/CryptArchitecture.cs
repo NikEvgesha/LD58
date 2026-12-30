@@ -38,7 +38,8 @@ internal sealed partial class CryptArchitecture
     }
 
     public static Vector3 Center(CryptPlan plan, int i) =>
-        new Vector3((i % plan.Width - plan.Start)*Pitch,0,i / plan.Width * Pitch);
+        new Vector3((i % plan.Width - plan.Start)*Pitch + plan.ExtraX(i)*StairRun,
+            plan.Level(i)*StairRise, i / plan.Width * Pitch + plan.ExtraZ(i)*StairRun);
 
     // The atmosphere has its own random stream so it never changes loot or hazards.
     void Motes(Vector3 p, float width, float height, float depth, int count)
@@ -147,7 +148,7 @@ internal sealed partial class CryptArchitecture
                 }
                 continue;
             }
-            // Build the threshold just once, from the south or west.
+            // A flight has a second arch at the far landing.
             if (d < 2)
             {
                 Arch();
@@ -158,6 +159,7 @@ internal sealed partial class CryptArchitecture
                 }
                 if (start) Inscription(plan.Floor,2.99f);
             }
+            else if (plan.Level(i) != plan.Level(plan.Next(i,d))) Arch();
 
             m.Frame(center,dir);
             if (grand || (style == 1 && plan.Degree(i) >= 3)) Runner(1.5f,3);

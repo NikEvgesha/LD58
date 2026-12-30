@@ -43,8 +43,12 @@ public sealed class CryptPlan
     readonly int[] distanceToExit;
     public readonly CryptWing[] Wings;
     internal readonly PlateSite?[] Plates;
+    readonly (int level, int extra)[] columns, rows;
     public int Count => Doors.Length;
     public int SafeSteps => Floor + 1;
+    public int Level(int cell) => columns[cell % Width].level - columns[Start].level + rows[cell / Width].level;
+    public int ExtraX(int cell) => columns[cell % Width].extra - columns[Start].extra;
+    public int ExtraZ(int cell) => rows[cell / Width].extra;
 
     public CryptPlan(int floor, int seed)
     {
@@ -104,6 +108,58 @@ public sealed class CryptPlan
         {
             ReservePlate(traps, true, false);
             ReservePlate(traps, false, false);
+        }
+        columns = new (int, int)[Width];
+        rows = new (int, int)[Height];
+        Terrace(random);
+    }
+
+    // Shift entire rows or columns together so loops always meet at the same landing.
+    // Each selected boundary gains one flight's worth of space between the flat bays.
+    void Terrace(Random random)
+    {
+        var cuts = new List<(bool x, int line, int first, int crossings)>();
+        bool Beyond(int cell, bool x, int line) => (x ? cell % Width : cell / Width) >= line;
+        void Candidate(bool x, int line)
+        {
+            int first = 0, crossings = 0;
+            for (int k = 1; k < Route.Count; k++)
+            {
+                if (Beyond(Route[k-1],x,line) == Beyond(Route[k],x,line)) continue;
+                if (crossings++ == 0) first = k;
+            }
+            cuts.Add((x,line,first,crossings));
+        }
+
+        for (int x = 1; x < Width; x++) Candidate(true,x);
+        for (int z = 1; z < Height; z++)
+            if (!Array.Exists(Wings,w => w.Through && w.Second / Width == z)) Candidate(false,z);
+
+        // Two locked bypass boundaries plus one other can span at most 2x3 cells.
+        // The route has at least seven cells, so it always crosses two available cuts.
+        int firstRise = random.Next(2) == 0 ? 1 : -1;
+        for (int n = 0; n <= Floor; n++)
+        {
+            int pick = -1, best = int.MaxValue;
+            for (int i = 0; i < cuts.Count; i++)
+            {
+                var c = cuts[i];
+                if (n < 2 && c.crossings == 0) continue;
+                // Aim for the first and second thirds. Avoid stretching winding routes.
+                int cost = 3*c.crossings + random.Next(4);
+                if (n < 2) cost += Math.Abs(c.first - (Route.Count-1)*(n+1)/3);
+                if (cost < best) { best = cost; pick = i; }
+            }
+            var cut = cuts[pick];
+            cuts.RemoveAt(pick);
+            int rise = n == 0 ? firstRise : n == 1 ? -firstRise : random.Next(2)*2-1;
+            if (n < 2 && !Beyond(Route[cut.first],cut.x,cut.line)) rise = -rise;
+            var axis = cut.x ? columns : rows;
+            for (int i = cut.line; i < axis.Length; i++)
+            {
+                axis[i].level += rise;
+                axis[i].extra++;
+            }
         }
     }
 

@@ -85,8 +85,9 @@ public class PlayerController : ManagedBehaviour
     private void CheckGround()
     {
         _isGrounded = _characterController.isGrounded;
+        // Keep the feet on the downward grade even at full sprint.
         if (_isGrounded && _velocity.y < 0f)
-            _velocity.y = -2f;
+            _velocity.y = -Mathf.Max(2f, _maxSpeed * .5f);
 
     }
     private void Move()
