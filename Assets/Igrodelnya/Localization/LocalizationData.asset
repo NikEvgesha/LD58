@@ -122,12 +122,20 @@ MonoBehaviour:
     - "Rowan  ·  Scared? Find a fire."
   - Key: Traps/Arrows
     Translations:
-    - "Стрелы! Покиньте линию огня"
-    - "Arrows! Get out of the line of fire"
+    - "Стрелы! Вперёд или назад"
+    - "Arrows! Move forward or back"
+  - Key: Traps/ArrowsSide
+    Translations:
+    - "Стрелы! Влево или вправо"
+    - "Arrows! Move left or right"
   - Key: Traps/Boulder
     Translations:
-    - "Валун! Шагните в сторону"
-    - "Boulder! Step aside"
+    - "Валун! Влево или вправо"
+    - "Boulder! Move left or right"
+  - Key: Traps/BoulderAcross
+    Translations:
+    - "Валун! Вперёд или назад"
+    - "Boulder! Move forward or back"
   - Key: Lantern/Focus
     Translations:
     - "Удерживайте ЛКМ · отпугнуть духа"

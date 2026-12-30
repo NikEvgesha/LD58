@@ -90,7 +90,7 @@ internal sealed class LanternFocus : MonoBehaviour
         var alarm = PressureTrap.Alert;
         if (alarm && (alarm.transform.position-eye).sqrMagnitude < 13)
         {
-            hint = alarm.IsBoulder ? "Traps/Boulder" : "Traps/Arrows";
+            hint = alarm.DodgeHint(transform.right);
             progress = alarm.Progress;
             tint = CryptMesh.ColorOf(0xff632e);
         }

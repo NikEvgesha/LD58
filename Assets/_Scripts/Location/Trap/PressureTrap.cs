@@ -26,16 +26,27 @@ internal sealed class PressureTrap : MonoBehaviour
     internal Transform Projectile { get; private set; }
     internal float Progress => Mathf.Clamp01((Flying ? delay+elapsed : elapsed)/(delay+(IsBoulder ? Fall : 0)));
 
+    // A side step along a crossing can put the player directly in the rolling lane.
+    // Compare against the horizontal movement axes, independent of camera pitch.
+    internal string DodgeHint(Vector3 viewRight)
+    {
+        Vector3 escape = IsBoulder ? transform.right : transform.forward;
+        bool sideways = Mathf.Abs(Vector3.Dot(viewRight,escape)) >= .707107f;
+        if (IsBoulder) return sideways ? "Traps/Boulder" : "Traps/BoulderAcross";
+        return sideways ? "Traps/ArrowsSide" : "Traps/Arrows";
+    }
+
     internal void Build(bool boulder, float radius, int floor, Material stone, List<Mesh> meshes, AudioMixerGroup mixer)
     {
         IsBoulder = boulder;
         wall = radius;
-        delay = boulder ? .5f : .66f-.07f*(floor-1);
+        // Let a steady walk clear the first drop on II. On III it takes a sidestep or sprint.
+        delay = boulder ? (floor == 2 ? .60f : .50f) : .66f-.07f*(floor-1);
         damage = boulder ? 22+4*(floor-2) : 12+2*(floor-1);
         flight = boulder ? Fall+Roll : (2*wall-.36f)/8f;
         sounds = new PlateSounds(gameObject, mixer);
         tread = PlateArt.Plate(transform, boulder, stone, meshes);
-        warning = PlateArt.Warning(transform, boulder, stone, meshes);
+        warning = PlateArt.Warning(transform, boulder, ChuteZ, stone, meshes);
         warning.gameObject.SetActive(false);
         if (boulder)
         {

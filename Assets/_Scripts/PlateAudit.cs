@@ -35,6 +35,10 @@ public sealed partial class LD58GameAudit
             var root = trap.transform;
             bool rock = trap.IsBoulder;
             string kind = rock ? "boulder" : "volley";
+            Check(trap.DodgeHint(root.right)==(rock ? "Traps/Boulder" : "Traps/Arrows") &&
+                trap.DodgeHint(-root.right)==trap.DodgeHint(root.right),kind+" hint along the corridor");
+            Check(trap.DodgeHint(root.forward)==(rock ? "Traps/BoulderAcross" : "Traps/ArrowsSide") &&
+                trap.DodgeHint(-root.forward)==trap.DodgeHint(root.forward),kind+" hint across the corridor");
             int side = rock ? -1 : 1;
             Vector3 Local(float x,float y,float z) => root.TransformPoint(x,y,z);
             player.transform.rotation=Quaternion.LookRotation(-side*root.forward);
@@ -97,6 +101,14 @@ public sealed partial class LD58GameAudit
             Move(Local(0,0,side*2.3f));
             yield return null;
             Check(trap.Ready,kind+" arms after release");
+            if (rock)
+            {
+                hp=stats.HP;
+                Move(Local(0,0,-1.15f));
+                yield return Keypress(Key.W,1.68f);
+                Check(!trap.Ready && root.InverseTransformPoint(player.transform.position).z>3 &&
+                    stats.HP==hp,"continuous walk clears the first falling stone");
+            }
         }
     }
 }

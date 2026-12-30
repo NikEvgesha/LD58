@@ -85,7 +85,7 @@ internal static class PlateArt
         return slab.Finish(boulder ? "Death mask tread" : "Volley tread", stone, meshes).transform;
     }
 
-    internal static Transform Warning(Transform root, bool boulder, Material stone, List<Mesh> meshes)
+    internal static Transform Warning(Transform root, bool boulder, float chuteZ, Material stone, List<Mesh> meshes)
     {
         var rim = Begin(root);
         for (int s = -1; s <= 1; s += 2)
@@ -94,6 +94,20 @@ internal static class PlateArt
             rim.Box(0, .05f, s*.558f, 1.024f, .012f, .076f, Ember, 1);
             rim.Box(s*.598f, .057f, 0, .021f, .006f, .87f, Fire, 1);
             rim.Box(0, .057f, s*.558f, .95f, .006f, .021f, Fire, 1);
+        }
+        if (boulder)
+        {
+            // Show the landing footprint before the stone enters the field of view.
+            rim.Frame(Vector3.forward*chuteZ,Vector3.forward);
+            for (int i=-6; i<=6; i++)
+            for (int j=-6; j<=6; j++)
+            {
+                int r2 = i*i+j*j;
+                if (r2>=29 && r2<=42)
+                    rim.Box(i*.10f,.036f,j*.10f,.10f,.014f,.10f,Ember,1);
+                else if (Mathf.Abs(i)==Mathf.Abs(j) && Mathf.Abs(i)<=3)
+                    rim.Box(i*.09f,.038f,j*.09f,.09f,.014f,.09f,Fire,1);
+            }
         }
         // Paired chevrons on the floor point away from the launcher.
         rim.Frame(Vector3.zero, boulder ? Vector3.back : Vector3.left);
